@@ -122,10 +122,10 @@ RSpec.describe ProcedureTemplates::EaeIntegration do
     parent = type_de_champ("Parent")
 
     expect(parent).to have_attributes(max_repetitions: 2)
-    expect(revision.children_of(parent).map(&:libelle)).to eq([
+    expect(parent.flat_children.map(&:libelle)).to eq([
       "Lien de parenté", "Nom de naissance", "Prénoms", "Date de naissance", "Lieu de naissance", "Adresse", "Profession", "Téléphone portable",
     ])
-    expect(revision.children_of(type_de_champ("Diplôme civil supérieur")).map(&:libelle)).to eq(["Libellé du diplôme", "Année d’obtention"])
+    expect(type_de_champ("Diplôme civil supérieur").flat_children.map(&:libelle)).to eq(["Libellé du diplôme", "Année d’obtention"])
   end
 
   it "gives the reviewers their instructions and two internal fields" do
