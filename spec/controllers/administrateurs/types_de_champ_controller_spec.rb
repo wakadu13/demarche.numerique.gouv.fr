@@ -17,7 +17,12 @@ describe Administrateurs::TypesDeChampController, type: :controller do
   def second_coordinate = procedure.draft_revision.reload.public_revision_type_de_champs.second
   def third_coordinate = procedure.draft_revision.public_revision_type_de_champs.third
 
-  def extract_libelle(champ_component) = [champ_component.coordinate.libelle, champ_component.coordinate.upper_coordinates.map(&:libelle)]
+  def extract_libelle(champ_component)
+    type_de_champ = champ_component.type_de_champ
+    [type_de_champ.libelle, type_de_champ.upper_type_de_champs.map(&:libelle)]
+  end
+
+  def siblings = assigns(:siblings)&.map(&:libelle)
 
   def morpheds
     assigns(:morphed)
@@ -60,9 +65,19 @@ describe Administrateurs::TypesDeChampController, type: :controller do
       it do
         is_expected.to have_http_status(:ok)
         expect(flash.alert).to eq(nil)
-        expect(assigns(:coordinate)).to eq(second_coordinate)
+        expect(siblings).to eq(['l1', 'l1.5', 'l2', 'l3'])
         expect(extract_libelle(assigns(:created))).to eq(['l1.5', ['l1']])
         expect(morpheds).to eq([['l2', ['l1', 'l1.5']], ['l3', ['l1', 'l1.5', 'l2']]])
+      end
+    end
+
+    context "rendering the stream" do
+      render_views
+      let(:type_champ) { TypeDeChamp.type_champs.fetch(:text) }
+
+      it "leaves the page breadcrumb alone" do
+        subject
+        expect(response.body).not_to have_css("turbo-stream[target='breadcrumbs']")
       end
     end
 
@@ -72,7 +87,7 @@ describe Administrateurs::TypesDeChampController, type: :controller do
 
       it do
         is_expected.to have_http_status(:ok)
-        expect(assigns(:coordinate)).to be_nil
+        expect(siblings).to be_nil
         expect(flash.alert).to eq(["Le champ « Type champ » doit être rempli"])
       end
     end
@@ -99,7 +114,7 @@ describe Administrateurs::TypesDeChampController, type: :controller do
       expect(flash.alert).to eq(nil)
       expect(second_coordinate.libelle).to eq('updated')
 
-      expect(assigns(:coordinate)).to eq(second_coordinate)
+      expect(siblings).to eq(['l1', 'updated', 'l3'])
       expect(morpheds).to eq([['updated', ['l1']], ['l3', ['l1', 'updated']]])
     end
 
@@ -121,7 +136,7 @@ describe Administrateurs::TypesDeChampController, type: :controller do
 
       it do
         is_expected.to have_http_status(:ok)
-        expect(assigns(:coordinate)).to eq(second_coordinate)
+        expect(assigns(:siblings).map(&:stable_id)).to include(second_coordinate.stable_id)
         expect(flash.alert).to be_nil
       end
     end
@@ -245,7 +260,7 @@ describe Administrateurs::TypesDeChampController, type: :controller do
         let(:params) { default_params.deep_merge(type_de_champ: { type_champ: 'numeric', numeric_type_champ: 'integer_number' }) }
 
         before do
-          allow_any_instance_of(ProcedureRevisionTypeDeChamp).to receive(:used_by_routing_rules?).and_return(true)
+          allow_any_instance_of(TypeDeChamp).to receive(:used_by_routing_rules?).and_return(true)
         end
 
         it 'saves it, the type being unchanged' do
@@ -260,7 +275,7 @@ describe Administrateurs::TypesDeChampController, type: :controller do
         let(:params) { { procedure_id: procedure.id, stable_id: first_coordinate.stable_id, type_de_champ: { type_champ: 'numeric', libelle: 'updated' } } }
 
         before do
-          allow_any_instance_of(ProcedureRevisionTypeDeChamp).to receive(:used_by_routing_rules?).and_return(true)
+          allow_any_instance_of(TypeDeChamp).to receive(:used_by_routing_rules?).and_return(true)
         end
 
         it 'keeps it a decimal and saves the libelle' do
@@ -278,12 +293,12 @@ describe Administrateurs::TypesDeChampController, type: :controller do
       end
 
       before do
-        allow_any_instance_of(ProcedureRevisionTypeDeChamp).to receive(:used_by_routing_rules?).and_return(true)
+        allow_any_instance_of(TypeDeChamp).to receive(:used_by_routing_rules?).and_return(true)
       end
 
       it do
         is_expected.to have_http_status(:ok)
-        expect(flash.alert).to include("utilisé pour le routage")
+        expect(flash.alert).to eq(I18n.t("activerecord.errors.type_de_champ.locked.update.used_by_routing_rules", type_de_champ: 'l2'))
       end
     end
 
@@ -293,12 +308,61 @@ describe Administrateurs::TypesDeChampController, type: :controller do
       end
 
       before do
-        allow_any_instance_of(ProcedureRevisionTypeDeChamp).to receive(:used_by_referentiel_urls?).and_return(true)
+        allow_any_instance_of(TypeDeChamp).to receive(:used_by_referentiel_urls?).and_return(true)
       end
 
       it do
         is_expected.to have_http_status(:ok)
-        expect(flash.alert).to include("utilisé par un référentiel")
+        expect(flash.alert).to eq(I18n.t("activerecord.errors.type_de_champ.locked.update.used_by_referentiel_urls", type_de_champ: 'l2'))
+      end
+    end
+
+    context 'changing the type of a reference dataset whose url mentions a field above' do
+      let(:procedure) { create(:procedure, public_type_de_champs: [{ type: :text, libelle: 'l1', stable_id: 100 }, { type: :referentiel, libelle: 'l2', stable_id: 200 }]) }
+      let(:params) { { procedure_id: procedure.id, stable_id: 200, type_de_champ: { type_champ: 'text' } } }
+
+      before do
+        procedure.draft_revision.type_de_champs.find { it.stable_id == 200 }.update!(referentiel: create(:api_referentiel, :exact_match, mentioned_stable_id: 100))
+      end
+
+      it 'renders the mentioned field unlocked' do
+        is_expected.to have_http_status(:ok)
+        mentioned = assigns(:morphed).find { it.type_de_champ.stable_id == 100 }
+        expect(mentioned).to be_present
+        expect(mentioned.type_de_champ.type_champ_locked?).to be(false)
+      end
+    end
+
+    context 'when the champ is used by the ineligibilite rules' do
+      include Logic
+
+      let(:ineligibilite_enabled) { true }
+      let(:params) do
+        default_params.deep_merge(type_de_champ: { type_champ: 'text' }, stable_id: first_coordinate.stable_id)
+      end
+
+      before do
+        procedure.draft_revision.update!(
+          ineligibilite_enabled:,
+          ineligibilite_message: 'Vous n’êtes pas éligible',
+          ineligibilite_rules: ds_eq(champ_value(first_coordinate.stable_id), constant(1))
+        )
+      end
+
+      it 'rejects the type change' do
+        is_expected.to have_http_status(:ok)
+        expect(flash.alert).to eq(I18n.t("activerecord.errors.type_de_champ.locked.update.used_by_ineligibilite_rules", type_de_champ: 'l1'))
+        expect(first_coordinate.reload.type_champ).to eq('integer_number')
+      end
+
+      context 'when the ineligibilite rules are disabled' do
+        let(:ineligibilite_enabled) { false }
+
+        it 'accepts the type change' do
+          is_expected.to have_http_status(:ok)
+          expect(flash.alert).to be_nil
+          expect(procedure.draft_revision.reload.public_revision_type_de_champs.first.type_champ).to eq('text')
+        end
       end
     end
 
@@ -478,7 +542,7 @@ describe Administrateurs::TypesDeChampController, type: :controller do
       is_expected.to have_http_status(:ok)
       expect(flash.alert).to eq(nil)
       expect(second_coordinate.libelle).to eq('l3')
-      expect(assigns(:coordinate)).to eq(second_coordinate)
+      expect(siblings).to eq(['l1', 'l3', 'l2'])
       expect(assigns(:destroyed).libelle).to eq('l3')
       expect(extract_libelle(assigns(:created))).to eq(['l3', ['l1']])
       expect(morpheds).to eq([['l2', ['l1', 'l3']]])
@@ -498,7 +562,7 @@ describe Administrateurs::TypesDeChampController, type: :controller do
       is_expected.to have_http_status(:ok)
       expect(flash.alert).to eq(nil)
 
-      expect(assigns(:coordinate)).to eq(second_coordinate)
+      expect(siblings).to eq(['l2', 'l1', 'l3'])
       expect(assigns(:destroyed).libelle).to eq('l1')
       expect(extract_libelle(assigns(:created))).to eq(['l1', ['l2']])
       expect(morpheds).to eq([['l2', []]])
@@ -518,7 +582,17 @@ describe Administrateurs::TypesDeChampController, type: :controller do
         patch action, params:, format: :turbo_stream
 
         expect(response).to have_http_status(:ok)
-        expect(assigns(:coordinate)).to be_nil
+        expect(siblings).to be_nil
+        expect(procedure.draft_revision.reload.public_revision_type_de_champs.map(&:libelle)).to eq(['l1', 'l3'])
+      end
+    end
+
+    it 'move_and_morph is a no-op as well, whichever of the two is gone' do
+      [[removed_stable_id, first_coordinate.stable_id], [first_coordinate.stable_id, removed_stable_id]].each do |stable_id, target_stable_id|
+        patch :move_and_morph, params: { procedure_id: procedure.id, stable_id:, target_stable_id: }, format: :turbo_stream
+
+        expect(response).to have_http_status(:ok)
+        expect(siblings).to be_nil
         expect(procedure.draft_revision.reload.public_revision_type_de_champs.map(&:libelle)).to eq(['l1', 'l3'])
       end
     end
@@ -535,8 +609,8 @@ describe Administrateurs::TypesDeChampController, type: :controller do
 
       it do
         is_expected.to have_http_status(:ok)
-        expect(assigns(:coordinate)).to eq(first_coordinate)
-        expect(assigns(:destroyed)).to eq(first_coordinate)
+        expect(siblings).to eq(['l2', 'l3', 'l1'])
+        expect(assigns(:destroyed).libelle).to eq('l1')
         expect(extract_libelle(assigns(:created))).to eq(['l1', ['l2', 'l3']])
         expect(morpheds).to eq([['l2', []], ['l3', ['l2']]])
       end
@@ -553,10 +627,25 @@ describe Administrateurs::TypesDeChampController, type: :controller do
       it do
         is_expected.to have_http_status(:ok)
         [first_coordinate, second_coordinate, third_coordinate].map(&:reload)
-        expect(assigns(:coordinate).stable_id).to eq(second_coordinate.stable_id)
+        expect(siblings).to eq(['l1', 'l3', 'l2'])
         expect(assigns(:destroyed).stable_id).to eq(second_coordinate.stable_id)
         expect(extract_libelle(assigns(:created))).to eq(['l3', ['l1']])
         expect(morpheds).to eq([['l3', ['l1']], ['l2', ['l1', 'l3']]])
+      end
+    end
+
+    context 'on a published procedure' do
+      let(:procedure) { create(:procedure, :published, public_type_de_champs: [{ libelle: 'l1' }, { libelle: 'l2' }, { libelle: 'l3' }]) }
+      let(:params) do
+        { procedure_id: procedure.id, stable_id: first_coordinate.stable_id, target_stable_id: third_coordinate.stable_id }
+      end
+
+      it 'leaves the types de champ shared with the published revision as they are' do
+        expect { patch :move_and_morph, params:, format: :turbo_stream }
+          .not_to change { TypeDeChamp.where(procedure:).count }
+
+        expect(siblings).to eq(['l2', 'l3', 'l1'])
+        expect(procedure.published_revision.public_root_type_de_champs.map(&:libelle)).to eq(['l1', 'l2', 'l3'])
       end
     end
   end
@@ -571,11 +660,9 @@ describe Administrateurs::TypesDeChampController, type: :controller do
     subject { delete :destroy, params: params, format: :turbo_stream }
 
     it do
-      used_to_be_second_coordinate = second_coordinate
-
       is_expected.to have_http_status(:ok)
       expect(flash.alert).to eq(nil)
-      expect(assigns(:coordinate)).to eq(used_to_be_second_coordinate)
+      expect(siblings).to eq(['l1', 'l3'])
       expect(assigns(:destroyed).libelle).to eq('l2')
       expect(morpheds).to eq([['l3', ['l1']]])
     end
@@ -600,12 +687,12 @@ describe Administrateurs::TypesDeChampController, type: :controller do
       end
 
       before do
-        allow_any_instance_of(ProcedureRevisionTypeDeChamp).to receive(:used_by_routing_rules?).and_return(true)
+        allow_any_instance_of(TypeDeChamp).to receive(:used_by_routing_rules?).and_return(true)
       end
 
       it do
         is_expected.to have_http_status(:ok)
-        expect(flash.alert).to include("utilisé pour le routage")
+        expect(flash.alert).to eq(I18n.t("activerecord.errors.type_de_champ.locked.destroy.used_by_routing_rules", type_de_champ: 'l3'))
       end
     end
 
@@ -615,12 +702,52 @@ describe Administrateurs::TypesDeChampController, type: :controller do
       end
 
       before do
-        allow_any_instance_of(ProcedureRevisionTypeDeChamp).to receive(:used_by_referentiel_urls?).and_return(true)
+        allow_any_instance_of(TypeDeChamp).to receive(:used_by_referentiel_urls?).and_return(true)
       end
 
       it do
         is_expected.to have_http_status(:ok)
-        expect(flash.alert).to include("utilisé par un référentiel")
+        expect(flash.alert).to eq(I18n.t("activerecord.errors.type_de_champ.locked.destroy.used_by_referentiel_urls", type_de_champ: 'l3'))
+      end
+    end
+
+    context 'removing a reference dataset whose url mentions a field above' do
+      let(:procedure) { create(:procedure, public_type_de_champs: [{ type: :text, libelle: 'l1', stable_id: 100 }, { type: :referentiel, libelle: 'l2', stable_id: 200 }]) }
+      let(:params) { { procedure_id: procedure.id, stable_id: 200 } }
+
+      before do
+        procedure.draft_revision.type_de_champs.find { it.stable_id == 200 }.update!(referentiel: create(:api_referentiel, :exact_match, mentioned_stable_id: 100))
+      end
+
+      it 'renders the mentioned field unlocked' do
+        is_expected.to have_http_status(:ok)
+        mentioned = assigns(:morphed).find { it.type_de_champ.stable_id == 100 }
+        expect(mentioned).to be_present
+        expect(mentioned.type_de_champ.type_champ_locked?).to be(false)
+      end
+    end
+
+    context 'when the champ is used by the ineligibilite rules' do
+      include Logic
+
+      let(:params) do
+        { procedure_id: procedure.id, stable_id: first_coordinate.stable_id }
+      end
+
+      before do
+        procedure.draft_revision.update!(
+          ineligibilite_enabled: true,
+          ineligibilite_message: 'Vous n’êtes pas éligible',
+          ineligibilite_rules: ds_eq(champ_value(first_coordinate.stable_id), constant(1))
+        )
+      end
+
+      it 'rejects the deletion' do
+        stable_id = first_coordinate.stable_id
+
+        is_expected.to have_http_status(:ok)
+        expect(flash.alert).to eq(I18n.t("activerecord.errors.type_de_champ.locked.destroy.used_by_ineligibilite_rules", type_de_champ: 'l1'))
+        expect(procedure.draft_revision.reload.type_de_champs.map(&:stable_id)).to include(stable_id)
       end
     end
   end
@@ -649,6 +776,38 @@ describe Administrateurs::TypesDeChampController, type: :controller do
         expect(response).to have_http_status(422)
         expect(response.parsed_body['errors'].join).to include('vide')
       end
+    end
+  end
+
+  describe 'the files the editor shows' do
+    render_views
+
+    let(:procedure) do
+      create(:procedure, public_type_de_champs: [
+        { type: :text, libelle: 'first' },
+        { type: :piece_justificative },
+        { type: :piece_justificative },
+        { type: :explication },
+        { type: :repetition, children: [{ type: :piece_justificative }, { type: :explication }] },
+      ])
+    end
+
+    def count_type_de_champ_attachment_queries
+      count = 0
+      counter = -> (*, payload) { count += 1 if payload[:sql].include?('FROM "active_storage_attachments"') && payload[:type_casted_binds].include?('TypeDeChamp') }
+      ActiveSupport::Notifications.subscribed(counter, 'sql.active_record') { yield }
+      count
+    end
+
+    it 'are loaded at once for the types de champ a stream renders' do
+      params = { procedure_id: procedure.id, stable_id: first_coordinate.stable_id, type_de_champ: { libelle: 'updated' } }
+
+      queries = count_type_de_champ_attachment_queries { post :update, params:, format: :turbo_stream }
+
+      expect(response).to have_http_status(:ok)
+      expect(assigns(:morphed).size).to eq(5)
+      # the templates, the notices
+      expect(queries).to eq(2)
     end
   end
 

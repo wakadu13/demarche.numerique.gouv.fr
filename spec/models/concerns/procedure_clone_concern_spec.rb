@@ -60,8 +60,6 @@ describe ProcedureCloneConcern, type: :model do
     def tag_source_pj_with_old_pj
       pj_tdc = procedure.draft_revision.public_root_type_de_champs.find(&:piece_justificative?)
       pj_tdc.update!(options: pj_tdc.options.merge(old_pj: { stable_id: 1234 }))
-      # the clone copies the types de champ of the coordinates, loaded before the update
-      procedure.draft_revision.reload
     end
 
     subject do
@@ -142,14 +140,39 @@ describe ProcedureCloneConcern, type: :model do
         expect(type_de_champ_ids & source_type_de_champ_ids).to be_empty
       end
 
+      it 'copies the types de champ of the tree and no other, from the oldest to the latest' do
+        # laid out first, created last
+        procedure.draft_revision.move_type_de_champ(type_de_champ_repetition.stable_id, 0)
+        left_out = procedure.draft_revision.add_type_de_champ(type_champ: :text, libelle: 'removed since')
+        procedure.draft_revision.remove_type_de_champ(left_out.stable_id)
+
+        tree = subject.draft_revision.reload.read_attribute(:type_de_champ_tree)
+
+        expect(subject.type_de_champs.ids).to match_array(tree.type_de_champ_ids)
+        expect(subject.type_de_champs.order(:id).map(&:stable_id)).to eq(procedure.type_de_champs.where.not(id: left_out).order(:created_at, :id).map(&:stable_id))
+      end
+
       context 'without the annotations' do
         let(:options) { super().merge(clone_annotations: false) }
 
-        it 'leaves them out of the tree' do
+        it 'leaves them out of the tree, and does not copy them' do
           tree = subject.draft_revision.reload.read_attribute(:type_de_champ_tree)
 
           expect(tree.public_children).to be_present
           expect(tree.private_children).to be_empty
+          expect(subject.type_de_champs.where(private: true)).to be_empty
+        end
+      end
+
+      context 'without the champs' do
+        let(:options) { super().merge(clone_champs: false) }
+
+        it 'leaves them out of the tree, and does not copy them' do
+          tree = subject.draft_revision.reload.read_attribute(:type_de_champ_tree)
+
+          expect(tree.public_children).to be_empty
+          expect(tree.private_children).to be_present
+          expect(subject.type_de_champs.where(private: false)).to be_empty
         end
       end
 
@@ -179,7 +202,7 @@ describe ProcedureCloneConcern, type: :model do
 
       public_repetition = type_de_champ_repetition
       cloned_public_repetition = subject.draft_revision.public_root_type_de_champs.find(&:repetition?)
-      procedure.draft_revision.children_of(public_repetition).zip(subject.draft_revision.children_of(cloned_public_repetition)).each do |ptc, stc|
+      procedure.draft_revision.type_de_champ(public_repetition.stable_id).flat_children.zip(subject.draft_revision.type_de_champ(cloned_public_repetition.stable_id).flat_children).each do |ptc, stc|
         expect(stc).to have_same_attributes_as(ptc)
         expect(stc.revisions).to include(subject.draft_revision)
       end
@@ -191,7 +214,7 @@ describe ProcedureCloneConcern, type: :model do
 
       private_repetition = type_de_champ_private_repetition
       cloned_private_repetition = subject.draft_revision.private_root_type_de_champs.find(&:repetition?)
-      procedure.draft_revision.children_of(private_repetition).zip(subject.draft_revision.children_of(cloned_private_repetition)).each do |ptc, stc|
+      procedure.draft_revision.type_de_champ(private_repetition.stable_id).flat_children.zip(subject.draft_revision.type_de_champ(cloned_private_repetition.stable_id).flat_children).each do |ptc, stc|
         expect(stc).to have_same_attributes_as(ptc)
         expect(stc.revisions).to include(subject.draft_revision)
       end
@@ -391,7 +414,9 @@ describe ProcedureCloneConcern, type: :model do
 
     context 'when an email template references a champ' do
       let(:public_type_de_champs) { [{ libelle: 'Mon champ' }] }
-      let(:email_passe_en_instruction) { build(:email_passe_en_instruction, body: 'Bonjour --Mon champ--') }
+
+      # the factory saves the template before the draft stores its tree, which names the champ
+      before { procedure.email_passe_en_instruction.update!(body: 'Bonjour --Mon champ--') }
 
       it 'should duplicate it' do
         expect(subject.email_passe_en_instruction.body).to eq('Bonjour --Mon champ--')
@@ -402,6 +427,25 @@ describe ProcedureCloneConcern, type: :model do
 
         it 'should duplicate it anyway' do
           expect(subject.email_passe_en_instruction.body).to eq('Bonjour --Champ supprimé--')
+        end
+      end
+    end
+
+    context 'when a legacy attestation template references a champ' do
+      let(:public_type_de_champs) { [{ libelle: 'Mon champ' }] }
+
+      before { procedure.attestation_acceptation_template.update!(body: 'Bonjour --Mon champ--') }
+
+      it 'should duplicate it' do
+        expect(subject.attestation_acceptation_template.body).to eq('Bonjour --Mon champ--')
+      end
+
+      context 'and the champ has been removed since' do
+        before { procedure.attestation_acceptation_template.update_column(:body, 'Bonjour --Champ supprimé--') }
+
+        it 'should duplicate it anyway' do
+          expect(subject.attestation_acceptation_template.body).to eq('Bonjour --Champ supprimé--')
+          expect(subject.attestation_acceptation_template).to be_persisted
         end
       end
     end
@@ -443,6 +487,12 @@ describe ProcedureCloneConcern, type: :model do
 
     it "should reset estimated_dossiers_count" do
       expect(subject.estimated_dossiers_count).to eq(0)
+    end
+
+    describe 'a clone of a procedure keeping the legacy export order' do
+      before { procedure.update!(legacy_export_order: true) }
+
+      it { expect(subject).not_to be_legacy_export_order }
     end
 
     describe 'should not duplicate lien_notice' do

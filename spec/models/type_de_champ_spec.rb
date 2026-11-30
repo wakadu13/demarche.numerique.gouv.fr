@@ -159,6 +159,18 @@ describe TypeDeChamp do
     end
   end
 
+  describe 'dom ids' do
+    include ActionView::RecordIdentifier
+
+    # the factories give a type de champ its id as stable_id
+    let(:type_de_champ) { TypesDeChamp::TextTypeDeChamp.new(id: 7, stable_id: 42) }
+
+    it 'follow the stable_id, whatever the type' do
+      expect(dom_id(type_de_champ)).to eq('type_de_champ_42')
+      expect(dom_id(type_de_champ, :type_de_champ_editor)).to eq('type_de_champ_editor_type_de_champ_42')
+    end
+  end
+
   describe '#becomes_type' do
     it 'runs the target type validations instead of the source ones' do
       tdc = create(:type_de_champ_textarea)
@@ -749,6 +761,187 @@ describe TypeDeChamp do
       TypeDeChamp.type_champ_classes.each do |klass|
         expect(TypeDeChamp::CATEGORIES).to include(klass.category), "#{klass} has no category"
         expect(klass.icon).to be_present, "#{klass} has no icon"
+      end
+    end
+  end
+
+  context 'when a reference dataset url mentions a field' do
+    let(:procedure) { create(:procedure, public_type_de_champs: [{ type: :text, stable_id: 100 }, { type: :text, stable_id: 101 }, { type: :referentiel, stable_id: 200 }]) }
+    let(:revision) { procedure.draft_revision }
+
+    before do
+      revision.type_de_champs.find { it.stable_id == 200 }.update!(referentiel: create(:api_referentiel, :exact_match, mentioned_stable_id: 100))
+    end
+
+    describe '#type_champ_locked?' do
+      it 'locks a field used in a reference dataset url' do
+        expect(revision.type_de_champ(100).type_champ_locked?).to be(true)
+      end
+
+      it 'does not lock a field the reference dataset does not use' do
+        expect(revision.type_de_champ(101).type_champ_locked?).to be(false)
+      end
+    end
+
+    describe '#type_champ_lock_reason' do
+      it 'is the reference dataset for a field used in its url' do
+        expect(revision.type_de_champ(100).type_champ_lock_reason).to eq(:used_by_referentiel_urls)
+      end
+
+      it 'is nil for a field nothing uses' do
+        expect(revision.type_de_champ(101).type_champ_lock_reason).to be_nil
+      end
+    end
+
+    describe '#type_change_locked_message' do
+      it 'says the field is used by a reference dataset' do
+        type_de_champ = revision.type_de_champ(100)
+        expect(type_de_champ.type_change_locked_message).to eq(I18n.t("activerecord.errors.type_de_champ.locked.update.used_by_referentiel_urls", type_de_champ: type_de_champ.libelle))
+      end
+
+      it 'is nil for a field nothing uses' do
+        expect(revision.type_de_champ(101).type_change_locked_message).to be_nil
+      end
+    end
+
+    describe '#deletion_locked_message' do
+      it 'says the field is used by a reference dataset' do
+        type_de_champ = revision.type_de_champ(100)
+        expect(type_de_champ.deletion_locked_message).to eq(I18n.t("activerecord.errors.type_de_champ.locked.destroy.used_by_referentiel_urls", type_de_champ: type_de_champ.libelle))
+      end
+
+      it 'is nil for a field nothing uses' do
+        expect(revision.type_de_champ(101).deletion_locked_message).to be_nil
+      end
+    end
+
+    describe '#referentiel_type_de_champ_using_url' do
+      it 'returns the referentiel field whose url mentions the field' do
+        expect(revision.type_de_champ(100).referentiel_type_de_champ_using_url.stable_id).to eq(200)
+      end
+
+      it 'returns nil for a field no reference dataset url mentions' do
+        expect(revision.type_de_champ(101).referentiel_type_de_champ_using_url).to be_nil
+      end
+    end
+  end
+
+  describe '#prefill_targets' do
+    let(:procedure) do
+      create(:procedure,
+             public_type_de_champs: [
+               { libelle: 'p1' },
+               { libelle: 'p2' },
+               {
+                 type: :repetition, libelle: 'p3', children: [
+                   { libelle: 'p3.1' },
+                   { libelle: 'p3.2' },
+                 ],
+               },
+             ],
+             private_type_de_champs: [
+               { libelle: 'a1' },
+               { libelle: 'a2' },
+             ])
+    end
+
+    subject { procedure.draft_revision.type_de_champs.find { it.libelle == from }.prefill_targets.map(&:libelle) }
+
+    context 'from a public champ at root' do
+      let(:from) { 'p1' }
+
+      it 'takes the public types de champ after it, a repetition bringing its children, plus every annotation' do
+        expect(subject).to eq(['p2', 'p3', 'p3.1', 'p3.2', 'a1', 'a2'])
+      end
+    end
+
+    context 'from a public champ inside a repetition' do
+      let(:from) { 'p3.1' }
+
+      it 'stays within its own row, plus every annotation' do
+        expect(subject).to eq(['p3.2', 'a1', 'a2'])
+      end
+    end
+
+    context 'from an annotation' do
+      let(:from) { 'a1' }
+
+      # p1 est avant l'annotation dans son propre bloc : sa position ne doit pas
+      # être comparée à celle de l'annotation, qui vit dans l'autre bloc.
+      it 'takes every public champ, whatever its position' do
+        expect(subject).to eq(['p1', 'p2', 'p3', 'p3.1', 'p3.2', 'a2'])
+      end
+    end
+  end
+
+  describe '#upper_type_de_champs' do
+    let(:procedure) do
+      create(:procedure,
+             public_type_de_champs: [
+               { libelle: 'l1' },
+               { type: :repetition, libelle: 'l2', children: [{ libelle: 'l2.1' }, { libelle: 'l2.2' }] },
+             ],
+             private_type_de_champs: [
+               { libelle: 'a1' },
+               { type: :repetition, libelle: 'a2', children: [{ libelle: 'a2.1' }, { libelle: 'a2.2' }] },
+             ])
+    end
+
+    subject { procedure.draft_revision.type_de_champs.find { it.libelle == from }.upper_type_de_champs.map(&:libelle) }
+
+    context 'inside a repetition' do
+      let(:from) { 'l2.2' }
+
+      it { is_expected.to eq(['l2.1', 'l1']) }
+    end
+
+    context 'from an annotation' do
+      let(:from) { 'a2' }
+
+      it 'takes the form outside its repetitions' do
+        is_expected.to eq(['a1', 'l1', 'l2'])
+      end
+    end
+
+    context 'from an annotation inside a repetition' do
+      let(:from) { 'a2.2' }
+
+      it 'takes the form once' do
+        is_expected.to eq(['a2.1', 'a1', 'l1', 'l2'])
+      end
+    end
+  end
+
+  describe '#condition_source_type_de_champs' do
+    let(:procedure) do
+      create(:procedure,
+             public_type_de_champs: [
+               { libelle: 'l1' },
+               { type: :repetition, libelle: 'l2', children: [{ libelle: 'l2.1' }, { libelle: 'l2.2' }] },
+             ],
+             private_type_de_champs: (1..6).map { { libelle: "a#{it}" } })
+    end
+    let(:annotations) { (1..6).map { "a#{it}" } }
+
+    def sources(libelle) = procedure.draft_revision.type_de_champs.find { it.libelle == libelle }.condition_source_type_de_champs.map(&:libelle)
+
+    context 'when the flag is off' do
+      it { expect(sources('l2')).to eq(['l1']) }
+    end
+
+    context 'when the flag is on' do
+      before { Flipper.enable(:annotation_condition_champs_public, procedure) }
+
+      it 'sees every annotation from the first public position' do
+        expect(sources('l1')).to eq(annotations)
+      end
+
+      it 'sees each annotation once from a repetition child' do
+        expect(sources('l2.2')).to eq(['l2.1', 'l1', *annotations])
+      end
+
+      it 'leaves upper_type_de_champs, read by the referentiel URL tags, unchanged' do
+        expect(procedure.draft_revision.type_de_champs.find { it.libelle == 'l2.2' }.upper_type_de_champs.map(&:libelle)).to eq(['l2.1', 'l1'])
       end
     end
   end

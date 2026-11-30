@@ -6,21 +6,22 @@ module Users
 
     before_action :ensure_password_login_allowed
 
-    helper_method :external_login_providers
+    helper_method :external_logins
 
     def edit
     end
 
     def update
-      return render_blank_password if password_params[:password].blank?
+      return render_password_error(:blank) if password_params[:password].blank?
+      return render_password_error(:same_as_current) if same_as_current_password?
 
       if current_user.update_with_password(password_params)
-        sign_in(current_user, scope: :user, force: true, login_method: Current.user_session.login_method)
+        sign_in(current_user, scope: :user, force: true, login_method: Current.user_session.login_method, france_connect_information: Current.user_session.france_connect_information)
         UserMailer.password_changed(current_user).deliver_later
         flash.notice = t('.success')
         redirect_to profil_path(context: params[:context])
       else
-        render :edit, status: :unprocessable_content
+        render_edit_with_errors
       end
     end
 
@@ -40,15 +41,25 @@ module Users
       redirect_to profil_path(context: params[:context])
     end
 
-    def external_login_providers
-      @external_login_providers ||= [
-        ('FranceConnect' if current_user.france_connect_informations.any?),
-        ('ProConnect' if current_user.pro_connect_informations.any?),
+    def external_logins
+      @external_logins ||= [
+        (:france_connect if current_user.france_connect_informations.any?),
+        (:pro_connect if current_user.pro_connect_informations.any?),
       ].compact
     end
 
-    def render_blank_password
-      current_user.errors.add(:password, :blank)
+    def same_as_current_password?
+      password_params[:password] == password_params[:current_password] &&
+        current_user.valid_password?(password_params[:current_password])
+    end
+
+    def render_password_error(kind)
+      current_user.errors.add(:password, kind)
+      render_edit_with_errors
+    end
+
+    def render_edit_with_errors
+      flash.now[:alert] = current_user.errors.full_messages
       render :edit, status: :unprocessable_content
     end
 

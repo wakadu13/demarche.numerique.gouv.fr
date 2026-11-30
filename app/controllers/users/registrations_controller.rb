@@ -2,6 +2,7 @@
 
 class Users::RegistrationsController < Devise::RegistrationsController
   include ProcedureContextConcern
+  include ConfirmationResendDelayConcern
 
   # before_action :configure_sign_up_params, only: [:create]
   # before_action :configure_account_update_params, only: [:update]
@@ -68,7 +69,7 @@ class Users::RegistrationsController < Devise::RegistrationsController
   # visitor already is this user and Devise's `sign_in` would do nothing.
   def update
     super do |resource|
-      sign_in(resource, scope: :user, force: true, login_method: Current.user_session.login_method) if resource.saved_change_to_encrypted_password?
+      sign_in(resource, scope: :user, force: true, login_method: Current.user_session.login_method, france_connect_information: Current.user_session.france_connect_information) if resource.saved_change_to_encrypted_password?
     end
   end
 
@@ -105,9 +106,9 @@ class Users::RegistrationsController < Devise::RegistrationsController
 
   # The path used after sign up for inactive accounts.
   def after_inactive_sign_up_path_for(resource)
+    remember_confirmation_request
     flash.discard(:notice) # Remove devise's default message (as we have a custom page to explain it)
-    signed_email = message_encryptor_service.encrypt_and_sign(resource.email, purpose: :email_confirmation, expires_in: 1.hour)
-    new_user_confirmation_path(email: signed_email)
+    new_user_confirmation_path(email: SignedConfirmationEmail.sign(resource.email))
   end
 
   private

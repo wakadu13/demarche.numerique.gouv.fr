@@ -142,7 +142,9 @@ FactoryBot.define do
     end
 
     trait :with_commentaires do
-      commentaires { [build(:commentaire), build(:commentaire)] }
+      after(:create) do |dossier|
+        create_list(:commentaire, 2, dossier:)
+      end
     end
 
     trait :with_invites do
@@ -303,7 +305,7 @@ end
 
 def dossier_factory_create_champ_or_repetition(type_de_champ, dossier)
   if type_de_champ.repetition?
-    type_de_champs = dossier.revision.children_of(type_de_champ)
+    type_de_champs = dossier.revision.type_de_champ(type_de_champ.stable_id).flat_children
     2.times do
       row_id = ULID.generate
       dossier.champ_data << type_de_champ.build_champ(row_id:)

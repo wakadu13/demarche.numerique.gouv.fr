@@ -78,7 +78,7 @@ RSpec.describe ReleaseNotesController, type: :controller do
 
       it 'renders links with proper rel and target attributes' do
         expect(response.body).to include('href="https://example.gouv.fr"')
-        expect(response.body).to include('rel="noreferrer noopener"')
+        expect(response.body).to include('rel="noopener external"')
         expect(response.body).to include('target="_blank"')
         expect(response.body).to include('title=')
       end
@@ -90,6 +90,32 @@ RSpec.describe ReleaseNotesController, type: :controller do
           expect(response).to have_http_status(:ok)
           expect(response.body).to include('title="contact — Nouvel onglet"')
         end
+      end
+    end
+
+    describe 'pagination rendering' do
+      let(:user) { admin }
+
+      render_views
+
+      before do
+        6.times { create(:release_note, categories: ['administrateur'], released_on: Date.new(2023, 9, 1) + it.days) }
+      end
+
+      it 'lazy loads the next page in a turbo frame' do
+        get :index
+
+        expect(response.body).to include('<turbo-frame loading="lazy" id="announces-page-2"')
+        expect(response.body).to have_link('Annonces précédentes')
+      end
+
+      it 'renders the requested page in its own turbo frame' do
+        get :index, params: { page: 2 }
+
+        expect(response).to render_template('scrollable_list')
+        expect(response.body).to include('<turbo-frame id="announces-page-2">')
+        expect(response.body).to include('Sample release note body')
+        expect(response.body).not_to include('Pour l’admin')
       end
     end
   end

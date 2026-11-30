@@ -463,7 +463,7 @@ describe ProcedureExportService do
           procedure.active_revision.public_root_type_de_champs.each do |type_de_champ|
             type_de_champ.update!(libelle: "#{type_de_champ.id} - ?/[] ééé ééé ééééééé ééééééé éééééééé. ééé éé éééééééé éé ééé. ééééé éééééééé ééé ééé.")
           end
-          procedure.active_revision.children_of(champ_repetition.type_de_champ).each do |type_de_champ|
+          champ_repetition.type_de_champ.flat_children.each do |type_de_champ|
             type_de_champ.update!(libelle: "#{type_de_champ.id} - Quam rem nam maiores numquam dolorem nesciunt. Cum et possimus et aut. Fugit voluptas qui qui.")
           end
         end
@@ -509,7 +509,7 @@ describe ProcedureExportService do
         # de découverte diffère donc de l'ordre canonique (position). Les feuilles
         # doivent suivre l'ordre canonique, comme l'export caxlsx historique.
         before do
-          canonical = procedure.all_revisions_type_de_champs.repetition.to_a
+          canonical = procedure.aggregated_type_de_champs.root_type_de_champs.filter(&:repetition?)
           rep = -> (dossier, stable_id) { dossier.public_root_champs.find { _1.repetition? && _1.stable_id == stable_id } }
 
           dossiers.first.update!(depose_at: 2.days.ago)
@@ -522,7 +522,7 @@ describe ProcedureExportService do
         end
 
         it 'orders the repetition sheets by canonical position, not discovery order' do
-          canonical_names = procedure.all_revisions_type_de_champs.repetition
+          canonical_names = procedure.aggregated_type_de_champs.root_type_de_champs.filter(&:repetition?)
             .map { ProcedureExportService.sanitize_sheet_name(_1.libelle_for_export) }
 
           expect(subject.sheets.map(&:name).last(canonical_names.size)).to eq(canonical_names)

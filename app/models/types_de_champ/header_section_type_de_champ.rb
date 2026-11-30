@@ -12,7 +12,8 @@ class TypesDeChamp::HeaderSectionTypeDeChamp < TypeDeChamp
   def has_label? = false
   def tags_for_template = [].freeze
 
-  def revision_diff_options = { header_section_level: header_section_level_value.to_s }
+  # its level is its place in the tree: a change of level is a move
+  def revision_diff_options = {}
 
   def header_section_level_value
     if header_section_level.presence
@@ -31,18 +32,6 @@ class TypesDeChamp::HeaderSectionTypeDeChamp < TypeDeChamp
       I18n.t('activerecord.errors.type_de_champ.attributes.header_section_level.gap_error', level: current_level - 1)
     else
       nil
-    end
-  end
-
-  def level_for_revision(revision)
-    parent_type_de_champ = revision.parent_of(self)
-
-    if parent_type_de_champ.present?
-      header_section_level_value.to_i + parent_type_de_champ.current_section_level(revision)
-    elsif header_section_level_value
-      header_section_level_value.to_i
-    else
-      0
     end
   end
 end

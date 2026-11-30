@@ -2,7 +2,7 @@
 
 # These hooks run on every authenticated request, and the request reads what
 # they set (`Current.user_session`) without a guard: they raise rather than let a
-# session through unchecked. Sessions older than the registry are adopted.
+# session through unchecked.
 
 # Matched on the event rather than filtered: a fourth event would be dropped in
 # silence, which is how `sign_in` went unregistered for a while. Here it raises
@@ -19,10 +19,9 @@ Warden::Manager.after_set_user do |record, warden, options|
   #                    FranceConnect, ProConnect, invitations, email confirmation,
   #                    password resets and expert links all sign people in.
   #
-  # Both mean a session opens, so both write its row. Keying on :authentication
-  # alone -- what `after_authentication` does -- would leave every path on the
-  # second line without one: invisible while sessions without a row are still
-  # adopted, a sign in loop the moment they no longer are.
+  # Both open a session, so both write a row: keying on :authentication alone --
+  # what `after_authentication` does -- would leave every path on the second line
+  # in a sign in loop.
   #
   # The form only knows passwords; application code says how it signed the
   # person in: `sign_in(user, login_method: :france_connect)`. Fetched: a row
@@ -31,7 +30,7 @@ Warden::Manager.after_set_user do |record, warden, options|
   in :authentication
     SessionRegistrableConcern.open_session!(record, warden, scope, login_method: :password)
   in :set_user if scope == :user
-    SessionRegistrableConcern.open_session!(record, warden, scope, login_method: options.fetch(:login_method))
+    SessionRegistrableConcern.open_session!(record, warden, scope, login_method: options.fetch(:login_method), france_connect_information: options[:france_connect_information])
   in :set_user
     SessionRegistrableConcern.open_session!(record, warden, scope, login_method: options.fetch(:login_method, :password))
 
@@ -39,27 +38,6 @@ Warden::Manager.after_set_user do |record, warden, options|
   # names has to still be good.
   in :fetch
     SessionRegistrableConcern.continue_session!(record, warden, scope)
-  end
-end
-
-# Not gated: "stay signed in" is not part of the registry, and gating it would
-# take the persistent cookie away from everyone while the flag is off.
-Warden::Manager.after_set_user do |record, warden, options|
-  next unless record.is_a?(SessionRegistrableConcern)
-
-  case options[:event]
-  in :authentication | :set_user
-    SessionRegistrableConcern.remember!(record, warden, options[:scope])
-  in :fetch
-    # The hook above may have just logged this scope out: stamping then would
-    # resurrect the key Warden deleted and refresh a session that failed its check.
-    next if SessionRegistrableConcern.signed_out?(warden, options[:scope])
-
-    # Here rather than beside the check that reads it, because that check is
-    # gated: closing the flag would let `last_seen_on` go stale, and opening it
-    # again would sign every active user out at once.
-    SessionRegistrableConcern.touch_last_seen!(SessionRegistrableConcern.warden_session(warden, options[:scope]))
-    SessionRegistrableConcern.persist_cookie!(warden, options[:scope])
   end
 end
 

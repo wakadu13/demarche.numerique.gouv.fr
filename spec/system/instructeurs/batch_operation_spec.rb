@@ -25,16 +25,16 @@ describe 'BatchOperation a dossier:', js: true do
       # check a11y with enabled checkbox
       expect(page).to be_axe_clean
       # ensure button is disabled by default
-      expect(page).to have_button("Déplacer les dossiers dans “à archiver“", disabled: true)
+      expect(page).to have_button("Déplacer les dossiers dans « à archiver »", disabled: true)
 
       checkbox_id = dom_id(BatchOperation.new, "checkbox_#{dossier_1.id}")
       # batch one dossier
       check(checkbox_id)
-      expect(page).to have_button("Déplacer les dossiers dans “à archiver“")
+      expect(page).to have_button("Déplacer les dossiers dans « à archiver »")
 
       # ensure batch is created
 
-      open_dsfr_modal('#modal-archive-batch') { click_on "Déplacer les dossiers dans “à archiver“" }
+      open_dsfr_modal('#modal-archive-batch') { click_on "Déplacer les dossiers dans « à archiver »" }
       within('#modal-archive-batch') { click_on 'Confirmer' }
 
       # ensure batched dossier is disabled
@@ -84,7 +84,7 @@ describe 'BatchOperation a dossier:', js: true do
       end
 
       # submit checkall
-      open_dsfr_modal('#modal-archive-batch') { click_on "Déplacer les dossiers dans “à archiver“" }
+      open_dsfr_modal('#modal-archive-batch') { click_on "Déplacer les dossiers dans « à archiver »" }
       within('#modal-archive-batch') { click_on 'Confirmer' }
 
       # reload
@@ -624,6 +624,38 @@ describe 'BatchOperation a dossier:', js: true do
     expect(dossier_1.reload).to be_refuse
     expect(dossier_2.reload).to be_refuse
     expect(dossier_1.justificatif_motivation).to be_attached
+  end
+
+  context 'with the keyboard, in the other operations menu' do
+    let!(:dossier) { create(:dossier, :en_construction, procedure:).tap { instructeur.follow(it) } }
+
+    before { login_as(instructeur.user, scope: :user) }
+
+    def open_menu_with_arrow_down(statut)
+      visit instructeur_procedure_path(procedure, statut:)
+      check(dom_id(BatchOperation.new, "checkbox_#{dossier.id}"))
+      find('button[aria-haspopup="menu"]:not([disabled])', text: 'Autres actions multiples').send_keys(:down)
+    end
+
+    scenario 'a disabled operation stays reachable but cannot be triggered' do
+      # "Suivre les dossiers" comes first and does not apply to a followed dossier
+      open_menu_with_arrow_down('tous')
+      expect(page).to have_selector('[role="menuitem"][aria-disabled="true"]:focus', text: 'Suivre les dossiers')
+
+      page.send_keys(:enter)
+      page.send_keys(:down)
+      expect(page).to have_selector('[role="menuitem"]:not([aria-disabled="true"]):focus', text: 'Ne plus suivre les dossiers')
+      expect(BatchOperation.count).to eq(0)
+    end
+
+    scenario 'Space triggers the focused operation' do
+      open_menu_with_arrow_down('suivis')
+      expect(page).to have_selector('[role="menuitem"]:focus', text: 'Ne plus suivre les dossiers')
+
+      accept_confirm { page.send_keys(:space) }
+      expect(page).to have_content('Une action de masse est en cours')
+      expect(BatchOperation.last.operation).to eq('unfollow')
+    end
   end
 
   def log_in(email, password)

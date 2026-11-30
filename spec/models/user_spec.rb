@@ -143,6 +143,19 @@ describe User, type: :model do
         expect(user.instructeur).to be_present
       end
 
+      it 'unlinks its FranceConnect identities, and signs their sessions out' do
+        user = User.find_by!(email:)
+        create(:france_connect_information, user:)
+        via_france_connect = user.open_user_session!('a browser', login_method: :france_connect)
+        via_password = user.open_user_session!('another browser', login_method: :password)
+
+        subject
+
+        expect(user.france_connect_informations.reload).to be_empty
+        expect(via_france_connect.reload.revoked_reason).to eq('france_connect_unlinked')
+        expect(via_password.reload.revoked_at).to be_nil
+      end
+
       context 'with an existing instructeur' do
         let(:old_admins) { [administrateurs.default] }
         let(:admins) { [create(:administrateur)] }
@@ -971,6 +984,34 @@ describe User, type: :model do
       it 'refuses to spare a session that is not persisted' do
         expect { usager.revoke_sessions!(reason: :logout_all, except: UserSession.new) }
           .to raise_error(ArgumentError, /not persisted/)
+      end
+
+      it 'refuses to spare and target at once, before anything irreversible' do
+        row = usager.open_user_session!('a browser')
+
+        expect { usager.revoke_sessions!(reason: :logout_all, except: row, only: row) }
+          .to raise_error(ArgumentError, /cannot combine/)
+        expect(row.reload).not_to be_unusable
+      end
+
+      it 'refuses to revoke a session that is not persisted, before breaking anything' do
+        version = usager.trusted_device_version
+
+        expect { usager.revoke_sessions!(reason: :logout_device, only: UserSession.new) }
+          .to raise_error(ArgumentError, /not persisted/)
+
+        expect(usager.reload.trusted_device_version).to eq(version)
+      end
+
+      it 'closes one device without the side effects of a total revocation' do
+        one = usager.open_user_session!('a browser')
+        another = usager.open_user_session!('another browser')
+
+        expect { usager.revoke_sessions!(reason: :logout_device, only: one) }
+          .not_to change { usager.reload.trusted_device_version }
+
+        expect(one.reload.unusable_reason).to eq(:logout_device)
+        expect(another.reload).not_to be_unusable
       end
 
       it 'closes every session, the current one included' do

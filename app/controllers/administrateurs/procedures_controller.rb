@@ -73,12 +73,8 @@ module Administrateurs
         .includes(
           :published_dossier_submitted_message,
           :draft_dossier_submitted_message,
-          published_revision: {
-            revision_type_de_champs: { type_de_champ: { piece_justificative_template_attachment: :blob } },
-          },
-          draft_revision: {
-            revision_type_de_champs: { type_de_champ: { piece_justificative_template_attachment: :blob } },
-          },
+          :published_revision,
+          :draft_revision,
           attestation_acceptation_template: [],
           attestation_refus_template: [],
           email_depose_templates: [],
@@ -292,6 +288,8 @@ module Administrateurs
       end
 
       redirect_to pro_connect_restricted_admin_procedure_path(@procedure)
+    rescue ActiveRecord::RecordInvalid => e
+      redirect_to pro_connect_restricted_admin_procedure_path(@procedure), alert: e.record.errors.full_messages
     end
 
     def rdv
@@ -444,11 +442,11 @@ module Administrateurs
     end
 
     def champs
-      ProcedureRevisionPreloader.load_one(@procedure.draft_revision)
+      TypeDeChamp.preload_attachments(@procedure.draft_revision.public_flat_type_de_champs)
     end
 
     def annotations
-      ProcedureRevisionPreloader.load_one(@procedure.draft_revision)
+      TypeDeChamp.preload_attachments(@procedure.draft_revision.private_flat_type_de_champs)
     end
 
     def detail
@@ -484,7 +482,7 @@ module Administrateurs
 
     def api_champ_columns
       if params[:stable_id].present?
-        _, @type_de_champ = @procedure.draft_revision.coordinate_and_tdc(params[:stable_id])
+        @type_de_champ = @procedure.draft_revision.type_de_champ(params[:stable_id])
       elsif params[:stub_type_champ].present?
         @type_de_champ = TypeDeChamp.new(type_champ: params[:stub_type_champ], libelle: 'Numéro SIRET')
       else

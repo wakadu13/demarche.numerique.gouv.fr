@@ -158,7 +158,7 @@ module TagsSubstitutionConcern
       description: '',
       lambda: -> (d) {
         if d.justificatif_motivation.attached?
-          external_link(url_for_justificatif_motivation(d), "Télécharger le document justificatif")
+          external_link(justificatif_motivation_dossier_url(d, host:), "Télécharger le document justificatif")
         else
           return "[l’instructeur n’a pas joint de document supplémentaire]"
         end
@@ -368,12 +368,6 @@ module TagsSubstitutionConcern
     link_to(title || url, url, target: '_blank', rel: 'noopener')
   end
 
-  def url_for_justificatif_motivation(dossier)
-    if dossier.justificatif_motivation.attached?
-      Rails.application.routes.url_helpers.rails_blob_url(dossier.justificatif_motivation, host:)
-    end
-  end
-
   def dossier_tags
     # Overridden by EmailTemplate
     DOSSIER_TAGS + contextual_dossier_tags
@@ -484,8 +478,10 @@ module TagsSubstitutionConcern
   end
 
   def procedure_type_de_champs_tags
-    tags_for_dossier_state(type_de_champs_tags(procedure.public_type_de_champs_for_tags, Dossier::SOUMIS) +
-      type_de_champs_tags(procedure.private_type_de_champs_for_tags, Dossier::INSTRUCTION_COMMENCEE) +
+    private_type_de_champs, public_type_de_champs = procedure.type_de_champs_for_tags.partition(&:private?)
+
+    tags_for_dossier_state(type_de_champs_tags(public_type_de_champs, Dossier::SOUMIS) +
+      type_de_champs_tags(private_type_de_champs, Dossier::INSTRUCTION_COMMENCEE) +
       identity_tags + dossier_tags + ROUTAGE_TAGS)
   end
 

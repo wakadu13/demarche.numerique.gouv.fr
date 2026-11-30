@@ -87,17 +87,16 @@ module ProcedurePublishConcern
     touch(:unpublished_at)
   end
 
+  # The new revision takes the tree as it is, and lays out the same types de
+  # champ: the coordinates are made out of the tree.
   def create_new_revision(revision = nil)
     transaction do
-      new_revision = (revision || draft_revision)
-        .deep_clone(include: [:revision_type_de_champs], except: [:type_de_champ_tree])
+      (revision || draft_revision)
+        .deep_clone
         .tap { |revision| revision.published_at = nil }
         .tap { |revision| revision.administrateur_id = nil }
         .tap(&:save!)
-
-      move_new_children_to_new_parent_coordinate(new_revision)
-
-      new_revision.store_type_de_champ_tree
+        .create_coordinates_from_type_de_champ_tree
     end
   end
 
@@ -106,7 +105,7 @@ module ProcedurePublishConcern
   def publish_new_revision(administrateur)
     # the last edit of the draft: the tree it leaves is the published one, and
     # the lock, held until publication commits, keeps the editor from changing
-    # the coordinates before the next draft is cloned from them
+    # it before the next draft takes it
     draft_revision.edit_type_de_champs do
       cleanup_type_de_champs_options!
       draft_revision.remove_coordinates_out_of_tree
@@ -130,20 +129,6 @@ module ProcedurePublishConcern
 
     # destroyed one by one: the template and the notice attached go with them
     type_de_champs.where.not(id: laid_out).find_each(&:destroy)
-  end
-
-  def move_new_children_to_new_parent_coordinate(new_draft)
-    children = new_draft.revision_type_de_champs
-      .includes(parent: :type_de_champ)
-      .where.not(parent_id: nil)
-    coordinates_by_stable_id = new_draft.revision_type_de_champs
-      .includes(:type_de_champ)
-      .index_by(&:stable_id)
-
-    children.each do |child|
-      child.update!(parent: coordinates_by_stable_id.fetch(child.parent.stable_id))
-    end
-    new_draft.reload
   end
 
   def cleanup_type_de_champs_options!

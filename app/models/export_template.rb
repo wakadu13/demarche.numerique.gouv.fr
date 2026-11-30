@@ -8,6 +8,7 @@ class ExportTemplate < ApplicationRecord
   has_many :exports, dependent: :nullify
 
   enum :kind, { zip: 'zip', csv: 'csv', xlsx: 'xlsx', ods: 'ods' }, prefix: :template
+  enum :repetition_layout, { sheet: 'sheet', inline: 'inline' }, prefix: true, validate: true
 
   attribute :dossier_folder, :export_item
   attribute :export_pdf, :export_item
@@ -25,6 +26,8 @@ class ExportTemplate < ApplicationRecord
   scope :shareable, -> { where(shared: true) }
 
   DOSSIER_STATE = Dossier.states.fetch(:en_construction)
+  # Accepted ones last, so first in the picker: they hold the attestation and the decision.
+  PREVIEW_DOSSIER_STATES = Dossier.states.values_at(:en_construction, :en_instruction, :refuse, :sans_suite, :accepte).freeze
 
   # when a pj has been added to a revision, it will not be present in the previous pjs
   # a default value is provided.
@@ -43,6 +46,10 @@ class ExportTemplate < ApplicationRecord
 
   def tabular?
     kind != 'zip'
+  end
+
+  def inline_repetitions?
+    template_csv? || (tabular? && repetition_layout_inline?)
   end
 
   def tags

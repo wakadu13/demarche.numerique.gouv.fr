@@ -155,7 +155,7 @@ en:
           intro: "Users can follow the measures taken by the service to improve the accessibility of the site via "
           label: "the DS accessibility continuous improvement programme"
           url: "https://github.com/demarche-numerique/demarche.numerique.gouv.fr/issues?q=accessibilit%C3%A9+"
-          title: "the DS accessibility continuous improvement programme - new tab"
+          title: "the DS accessibility continuous improvement programme"
       no_accessible:
         title: "Non-accessible content"
         subtitle_one: "Non-compliances"
@@ -196,7 +196,7 @@ en:
         techno_ruby:
           label: "Ruby on Rails"
           url: "https://rubyonrails.org/"
-          title: "Ruby on Rails - new tab"
+          title: "Ruby on Rails"
         subtitle_two: "Test environment"
         environment_intro: "The content rendering checks were carried out on the basis of a combination provided by the RGAA reference base, with the following versions:"
         environment_one: "Chrome 134 and NVDA 2024.4.2"
@@ -242,19 +242,19 @@ en:
         remedies_one:
           label: "A contact form"
           url: "https://www.defenseurdesdroits.fr/nous-contacter"
-          title: "A contact form - new tab"
-          info: "Select “I am a victim of discrimination,” followed by “Private goods and services,” and then “Disability.”"
+          title: "A contact form"
+          info: "Select ‘I am a victim of discrimination’, followed by ‘Private goods and services’, and then ‘Disability’."
         remedies_two:
           label: "Contact the delegate of the Human Rights Defender in your region"
           url: "https://www.defenseurdesdroits.fr/fr/saisir/delegues"
-          title: "Contact the delegate of the Human Rights Defender in your region - new tab"
+          title: "Contact the delegate of the Human Rights Defender in your region"
         remedies_three_html: "Send a letter by post (free of charge, do not put a stamp) to the following address
           <p class=\"fr-mb-2w\">Défenseur des droits
           <br >Libre réponse 71120
           <br>75342 Paris CEDEX 07</p>"
     prefill_descriptions:
       edit:
-        intro_html: "You'd like to allow your users to <strong>create a prefilled file</strong>, with data you already have, for the procedure « %{libelle} »."
+        intro_html: "You'd like to allow your users to <strong>create a prefilled file</strong>, with data you already have, for the procedure ‘%{libelle}’."
         info_html: To do this, select the fields below that you want to prefill.<br> You will then find a prefill link at the bottom of this page, which you will just need to copy, adapt by replacing the default values, and share.<br> In the same way, you will find an example of a cURL request at the bottom of the page to adapt if you want to prefill the folders via API.
         champ_id: ID
         champ_type: Type
@@ -276,22 +276,22 @@ en:
           title: Values
           prenom: A first name
           nom: A last name
-          genre: '"M." for Mister, "Mme" for Madam'
+          genre: '‘M.’ for Mister, ‘Mme’ for Madam'
           text_html: A short text
           textarea_html: A long text
           decimal_number_html: A decimal number
           integer_number_html: An integer number
           email_html: An email address
-          civilite_html: '"M." for Mister, "Mme" for Madam'
+          civilite_html: '‘M.’ for Mister, ‘Mme’ for Madam'
           phone_html: A phone number
           iban_html: An Iban number
-          yes_no_html: '"true" for Yes, "false" pour No'
-          checkbox_html: '"true" to check, "false" to uncheck'
-          pays_html: An <a href="https://en.wikipedia.org/wiki/ISO_3166-2" target="_blank" rel="noopener noreferrer">ISO 3166-2 country code</a>
-          regions_html: An <a href="https://fr.wikipedia.org/wiki/R%C3%A9gion_fran%C3%A7aise" target="_blank" rel="noopener noreferrer">INSEE region code</a>
-          departements_html: A <a href="https://fr.wikipedia.org/wiki/Num%C3%A9rotation_des_d%C3%A9partements_fran%C3%A7ais" target="_blank">department number</a>
-          communes_html: An array of the postal code and the <a href="https://geo.api.gouv.fr/communes" target="_blank" rel="noopener noreferrer">INSEE commune code</a>
-          address_html: An address EXACTLY formated as the label returned by <a href="https://adresse.data.gouv.fr" target="_blank" rel="noopener noreferrer">the Base Adresse Nationale</a>
+          yes_no_html: '‘true’ for Yes, ‘false’ pour No'
+          checkbox_html: '‘true’ to check, ‘false’ to uncheck'
+          pays_html: An %{link}
+          regions_html: An %{link}
+          departements_html: A %{link}
+          communes_html: An array of the postal code and the %{link}
+          address_html: An address EXACTLY formated as the label returned by %{link}
           drop_down_list_html: A choice among those selected when the procedure was created
           date_html: ISO8601 date
           datetime_html: ISO8601 datetime
@@ -299,10 +299,19 @@ en:
           siret_html: A SIRET number
           rna_html: A RNA number
           repetition_html: A array of hashes with possible values for each field of the repetition
-          epci_html: An array of the department code and the <a href="https://geo.api.gouv.fr/epcis" target="_blank" rel="noopener noreferrer">EPCI one</a>
-          carte_html: A <a href="https://geojson.org" target="_blank" rel="noopener noreferrer">GeoJSON</a> geometry (Point, LineString or Polygon) in WGS84 coordinates, as an object or a JSON string
-          annuaire_education_html: An educational institution code, as defined by the <a href="https://api.gouv.fr/les-api/api-annuaire-education" target="_blank" rel="noopener noreferrer">Éducation Nationale</a> directory
+          epci_html: An array of the department code and the %{link}
+          carte_html: A %{link} geometry (Point, LineString or Polygon) in WGS84 coordinates, as an object or a JSON string
+          annuaire_education_html: An educational institution code, as defined by the %{link} directory
           dossier_link_html: The file ID, as integer
+          reference_links:
+            pays: ISO 3166-2 country code
+            regions: INSEE region code
+            departements: department number
+            communes: INSEE commune code
+            address: the Base Adresse Nationale
+            epci: EPCI one
+            carte: GeoJSON
+            annuaire_education: Éducation Nationale
         examples:
           title: Example
           prenom: "Jean"
@@ -348,15 +357,15 @@ en:
     confirmation:
       new:
         title: 'Confirm your email address'
-        email_cta_html: "Before filling your file, we have to validate your email address <strong>%{email}</strong>."
-        email_guidelines_html: "Open your mailbox and <strong>click on the activation link</strong> within the mail we just sent you."
-        email_missing: "If you have not received our email (have you checked your spam ?), we can resend it."
+        email_cta_html: "To activate your account, we need to verify your email address <strong>%{email}</strong>."
+        email_guidelines_html: "Open your mailbox and <strong>click the activation button</strong> in the email you received."
+        email_missing: "If you have not received our email (have you checked your spam ?), we can resend it every 2 minutes."
         resent: 'Resend the confirmation email'
     invites:
       create:
-        success: "An invitation has been sent to %{email}. You can <button type=\"button\" class=\"fr-link\" aria-controls=\"dossier-invites-modal-dialog\" data-fr-opened=\"false\">create another one</button>."
+        success: "An invitation has been sent to %{email}. You can <button class=\"fr-link fr-text--sm\" aria-controls=\"dossier-invites-modal-dialog\" data-fr-opened=\"false\">create another one</button>."
       destroy:
-        success: "The permission given to %{email} had been revoked. You can <button type=\"button\" class=\"fr-link\" aria-controls=\"dossier-invites-modal-dialog\" data-fr-opened=\"false\">create another one</button>."
+        success: "The permission given to %{email} had been revoked. You can <button class=\"fr-link fr-text--sm\" aria-controls=\"dossier-invites-modal-dialog\" data-fr-opened=\"false\">create another one</button>."
         error: "You can't revoke this invitation"
       dropdown:
         invite_to_edit: Invite someone to edit this file
@@ -377,12 +386,6 @@ en:
           one: '<h3 class="fr-h6 fr-mt-2w fr-mb-1w">1 user invited</h3>'
           other: '<h3 class="fr-h6 fr-mt-2w fr-mb-1w">%{count} users invited</h3>'
         submit_dossier_yourself: "Once your file is complete, you'll need to submit it yourself."
-    pagination:
-      next: Next
-      last: Last
-      previous: Previous
-      first: First
-      truncate: '&hellip;'
     shared:
       label:
         email: 'Email'
@@ -478,16 +481,18 @@ en:
         archives_notice_title: Files archiving
         archives_notice_html: |
           These files will be deleted when their retention period in %{app_name} (%{duration_months} months) expires.
-          <a href="%{doc_url}" rel="external noopener" target="_blank" title="Documentation about files archiving" lang="fr">Learn more</a>
+          %{link}
           <br>
           To save and archive your files on your server, you must download them.
+        archives_notice_link: Learn more
+        archives_notice_link_title: Documentation about files archiving
       avis:
         introduction_file_explaination: "File attached to the request for advice"
       search:
-        dossier_not_in_instructor_group: "File no. %{dossier_id} of the procedure “%{procedure_libelle}” matches your search but it is attached to another team."
-        deleted_dossier: "The File no. %{dossier_id} of the procedure “%{procedure_libelle}” matches your search but it was deleted on %{deleted_at}. You can find a record of it in the "
+        dossier_not_in_instructor_group: "File no. %{dossier_id} of the procedure ‘%{procedure_libelle}’ matches your search but it is attached to another team."
+        deleted_dossier: "The File no. %{dossier_id} of the procedure ‘%{procedure_libelle}’ matches your search but it was deleted on %{deleted_at}. You can find a record of it in the "
         deleted_dossier_link: "deleted files history"
-        hidden_dossier: "The File no. %{dossier_id} of the procedure “%{procedure_libelle}” matches your search but it was move to the "
+        hidden_dossier: "The File no. %{dossier_id} of the procedure ‘%{procedure_libelle}’ matches your search but it was move to the "
         hidden_dossier_link: "bin"
     users:
       dossiers:
@@ -509,23 +514,19 @@ en:
           back: Back
         merci:
           thanks: Thank you!
-          dossier_success: Your file has been submitted on the procedure “%{libelle}”.
-          dossier_acces_html: You now have access to your <strong>online file</strong> to track its progress and, if needed, exchange with the administration through the messaging system.
-          download_dossier: Download your file
-          download_attestation: Download your attestation
-          acces_dossier: Access your file
-          submit_dossier: Submit an other file
+          dossier_success: Your application has been submitted on the procedure ‘%{libelle}’.
+          dossier_acces_html: You now have access to your <strong>online application</strong> to track its progress and, if needed, exchange with the administration through the messaging system.
+          acces_dossier: Access your application
+          submit_dossier: Submit another application
         show:
           header:
-            summary_html: 'Follow-up<span class="fr-hidden fr-unhidden-sm"> on your file</span>'
-            request: "Your file"
-            mailbox_html: '<span class="fr-hidden fr-unhidden-sm">Administration </span> messaging'
+            summary_html: 'Follow-up<span class="fr-hidden fr-unhidden-sm"> on your application</span>'
+            request: "Your application"
+            mailbox_html: 'Messaging<span class="fr-hidden fr-unhidden-sm"> with the administration</span>'
             rendez_vous: "Appointment"
-            dossier_number: "File no. %{dossier_id}"
+            dossier_number: "Application no. %{dossier_id}"
             created_date: "- Draft on %{date_du_dossier}"
-            submit_date: "- Submit on %{date_du_dossier}"
-            download: "file-%{dossier_id}.pdf"
-            download_without_number: "DS-file.pdf"
+            submit_date: "- Submitted on %{date_du_dossier}"
           status_overview:
             status_draft: draft
             status_in_progress: submitted
@@ -533,14 +534,14 @@ en:
             status_review: undergoing review
             admin_review: The administration is reviewing your file. You are no longer able to edit it.
             delay_title:
-              sva: "Your file is subject to the legislative framework « Silence Vaut Accord »"
-              svr: "Your file is subject to the legislative framework « Silence Vaut Rejet »"
+              sva: "Your file is subject to the legislative framework ‘Silence Vaut Accord’"
+              svr: "Your file is subject to the legislative framework ‘Silence Vaut Rejet’"
             delay_text_sva_svr: "You will receive a reply from the administration no later than %{date}."
             status_completed: completed
             use_mailbox_for_questions_html: "<strong>You have a question?</strong> Use the mailbox to <a href=\"%{mailbox_url}\">contact the administration directly</a>."
             motivation: "Motivation :"
             attestation: "Attestation :"
-            justificatif: "Justification of decision :"
+            justificatif: "Decision document:"
             acceptee: "Your file had been accepted"
             accepte_motivation: "Reason"
             accepte_attestation: "Download the attestation"
@@ -576,7 +577,7 @@ en:
             label: Customize the dossier list
           search:
             back_to_list: "My files"
-            result_title: "Search results for \"%{search_terms}\""
+            result_title: "Search results for ‘%{search_terms}’"
             placeholder_label: "Search a file"
             placeholder_hint: "By file number, name, SIRET, keywords..."
             placeholder_text: "Enter your search"
@@ -624,6 +625,7 @@ en:
           created_at: Created at %{date}
           updated_at: updated at %{date}
           shared_with: File shared by %{owner} with
+          france_connect_plus_hidden: "Sign in with FranceConnect+ to see the details of this application."
           deleted_by_user: Moved to trash on %{date} by user
           deleted_by_automatic: Moved to trash on %{date} because of expiration date
           procedure_closed:
@@ -705,8 +707,11 @@ en:
           flash_alert: "You must sign in or create an account to continue."
           no_account: "Don't have an account?"
         link_sent:
-          consult_help_page_html: If you're seeing this page too often, <a target="_blank" rel="noopener noreferrer" href="%{href}">please consult our help page</a>.
+          consult_help_page_html: If you're seeing this page too often, %{link}.
+          consult_help_page_link: please consult our help page
           email_cta_html: "We have to validate your email address <strong>%{email}</strong>."
+          email_guidelines_html: "Open your mailbox and <strong>click the activation link</strong> in the email you received."
+          email_missing: "If you have not received our email (have you checked your spam ?), we can resend it."
         trusted_device_renewal_notice:
           one: "Your secure connection has been renewed. Your browser is authenticated for %{count} day."
           other: "Your secure connection has been renewed. Your browser is authenticated for %{count} days."
@@ -813,6 +818,7 @@ en:
               invalid: 'is incorrect. Fill in your current password'
             password:
               blank: 'is empty. Fill in a new password'
+              same_as_current: 'is the same as your current password. Fill in a different password'
               too_short: "is too short. Fill in a password with at least 12 characters"
               not_strong: "not strong enough. Fill in a stronger password"
             password_confirmation:
@@ -877,7 +883,7 @@ en:
               repetition_too_few: "must contain at least %{min} element(s)"
               repetition_too_many: "cannot contain more than %{max} element(s)"
   errors:
-    format: "Field « %{attribute} » %{message}"
+    format: "Field ‘%{attribute}’ %{message}"
     messages:
       dossier_not_found: "The file does not exist or you do not have access to it."
       # # dossier_map_not_activated: "The file does not have access to the map."
@@ -892,6 +898,11 @@ en:
         required: "You must use ProConnect to sign in to your administrator space."
         procedure_required: "You must sign in with ProConnect to access this procedure."
         mfa_failed: "ProConnect could not verify your two-factor authentication. Try again, then contact support if the problem persists."
+      france_connect_plus:
+        another_identity: "This application is bound to another FranceConnect+ identity than the one you signed in with: sign out, then sign in with FranceConnect+ as the application's owner."
+        merge_another_identity: "Your account has applications bound to another FranceConnect+ identity than the one you signed in with: sign in with FranceConnect+ as that identity to merge it with another account."
+        merge_required: "Your account has applications on a procedure that requires FranceConnect+: sign in with FranceConnect+ to merge it with another account."
+        procedure_required: "You must sign in with FranceConnect+ to access this procedure."
       france_connect:
         connexion: "Error trying to connect to FranceConnect."
         forbidden_html: "Only citizen can use FranceConnect. As a reviewer or administrator, please identify yourself with ProConnect or log in with your %{app_name} account."
@@ -1004,7 +1015,7 @@ en:
       other: deleted
   administrateurs:
     procedures_menu: "My procedures"
-    preview_menu: "Procedure « %{libelle} »"
+    preview_menu: "Procedure ‘%{libelle}’"
     procedures:
       created_at: created at
       published_at: published at
@@ -1044,10 +1055,19 @@ en:
         identity_saved: "Identity data is registred"
       attestation:
         not_available: "The certificate is not available, please try again later."
+      justificatif_motivation:
+        not_available: "The supporting document is not available."
+        scan_pending: "The supporting document is being scanned for viruses, please try again in a few minutes."
       show:
+        download_dossier:
+          link: Download your application (PDF)
+          filename: "application-%{dossier_id}.pdf"
+        download_attestation:
+          link: Download your decision notice (PDF)
+          filename: "decision-notice.pdf"
         attestation_depot:
-          get_attestation_depot: "Get a deposit receipt"
-          filename: "deposit-receipt_file-%{dossier_id}.pdf"
+          get_attestation_depot: "Get a submission receipt"
+          filename: "submission-receipt_application-%{dossier_id}.pdf"
       show_in_trash:
         page_title: "File n° %{numero} - In trash"
         title: "File n° %{numero} has been moved to trash"
@@ -1062,10 +1082,10 @@ en:
         explanation: "You can no longer recover this file for one of the following reasons:"
         reason_user_request: "It was moved to trash at your request, then automatically deleted."
         reason_automatic: "It was deleted because its maximum retention period has been reached."
-        history_link_html: "You can find all deleted files from your account (except \"DRAFT\") on the <a href=\"%{history_link}\" class=\"fr-link\">Deleted files history</a> page."
+        history_link_html: "You can find all deleted files from your account (except ‘DRAFT’) on the <a href=\"%{history_link}\" class=\"fr-link\">Deleted files history</a> page."
       attestation_depot:
         receipt: "Deposit receipt"
-        description: "This document attests that on the %{date}, %{user_name} submitted a file on the procedure “%{procedure}”."
+        description: "This document attests that on the %{date}, %{user_name} submitted a file on the procedure ‘%{procedure}’."
         file_submitted_at: "File submission date"
         dossier_state: "File status"
         states:
@@ -1095,7 +1115,7 @@ en:
         trash: trash
       aasm_error_originating_state: The folder is already %{state}.
       aasm_error_awaiting_external_verification: "The following data could not be verified yet: %{champs}. It is not possible to change the folder to %{state}."
-      unverified_champ: "“%{libelle}”"
+      unverified_champ: "‘%{libelle}’"
       unverified_demandeur: the applicant's SIRET
       aasm_error_annotations_no_url: The private annotations have not been filled in correctly; they are essential to make a decision.
       aasm_error_annotations: The private annotations have not been filled in correctly; they are essential to make a decision. <a href="%{url}">Edit annotations</a>.
@@ -1117,7 +1137,7 @@ en:
       unspecified_champs_group: User form
       unspecified_annotations_group: Private annotations
       add_justificatif: Add a supporting document (optional)
-      motivation_missing_error: '"Motivation" must be filled in'
+      motivation_missing_error: '‘Motivation’ must be filled in'
     avis:
       revoquer:
         revoked: "%{email} can no longer give their opinion on this file."
@@ -1153,7 +1173,6 @@ en:
       button_merge: Merge accounts
       title_fill_in_email: Fill in the email that %{application_name} will use to contact you
       button_use_this_email: Use this email
-      link_confirm_by_email: Confirm by receiving an email
     flash:
         confirmation_mail_sent: "An email with the confirmation link has been sent, please click on the link."
         confirmation_mail_resent: "Confirmation link expired. A new link has been sent by email."
@@ -1231,9 +1250,9 @@ en:
       usual_traitement_time_title: What are the processing times for this procedure?
       pieces_jointes : What are the required attachments ?
       pieces_jointes_conditionnal_list_title : Attachments list according to your situation
-      sva_svr_title: "This procedure applies the « %{rule} »"
-      sva_text_html: "SVA, or « <strong>Silence Vaut Rejet</strong> » is a legislative principle that defines the behavior of a request in the event of silence from the administration: the request is automatically accepted after a certain period if your file is complete."
-      svr_text_html: "SVR, or « <strong>Silence Vaut Rejet</strong> » is a legislative principle that defines the behavior of a request in the event of silence from the administration: the request is automatically refused after a certain period if your file is complete."
+      sva_svr_title: "This procedure applies the ‘%{rule}’"
+      sva_text_html: "SVA, or ‘<strong>Silence Vaut Accord</strong>’ is a legislative principle that defines the behavior of a request in the event of silence from the administration: the request is automatically accepted after a certain period if your file is complete."
+      svr_text_html: "SVR, or ‘<strong>Silence Vaut Rejet</strong>’ is a legislative principle that defines the behavior of a request in the event of silence from the administration: the request is automatically refused after a certain period if your file is complete."
       sva_svr_prevision_date:
         Thus, you will receive an answer to your request within %{delay} of submitting your complete file.
         For example, if you submit your application today, you will receive a reply no later than %{date}.
@@ -1247,7 +1266,7 @@ en:
   editable_champ:
     repetition_component:
       deleted: "[%{row_number}] %{libelle} deleted"
-      add: "Add another element to « %{libelle} »"
+      add: "Add another element to ‘%{libelle}’"
       expand_all: "Expand all elements"
       collapse_all: "Collapse all elements"
       max_reached: "You cannot add anymore elements because limit is %{max} element(s) max. You have to delete an element before adding a new one."

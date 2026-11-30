@@ -30,9 +30,9 @@ fr:
           Les données suivantes sont automatiquement récupérées par API et affichées dans les dossiers ou exports.
           <strong> Inutile de les redemander à l’usager dans d’autres champs !</strong>
       commune_info:
-        title: Comment fonctionne le champ "Commune française actuelle" ?
+        title: Comment fonctionne le champ « Commune française actuelle » ?
         description_html: "Ce champ propose des valeurs provenant de l’%{api_geo_link} (référentiels géographiques nationaux). Il s’agit des communes de France métropolitaine et des DROM. Les communes des TOM ou à l’étranger ne sont donc <strong>pas</strong> incluses."
-        warning_desc_html: "Si vous paramétrez ce champ en obligatoire et que l’usager souhaite renseigner une commune hors France métropolitaine / DROM ou à l’étranger, il <strong>sera bloqué</strong> pour déposer son dossier.<br><br>Dans l’incertitude, nous vous recommandons de laisser ce champ en facultatif, de prévoir une question préliminaire pour appliquer une logique conditionnelle au champ, ou de privilégier un champ de type « texte court »."
+        warning_desc_html: "Si vous paramétrez ce champ en obligatoire et que l’usager souhaite renseigner une commune hors France métropolitaine / DROM ou à l’étranger, il <strong>sera bloqué</strong> pour déposer son dossier.<br><br>Dans l’incertitude, nous vous recommandons de laisser ce champ en facultatif, de prévoir une question préliminaire pour appliquer une logique conditionnelle au champ, ou de privilégier un champ de type « texte court »."
       close:
         page_title: Clore la démarche
         replacement_procedure_callout_title: Vous êtes sur le point de clore une démarche
@@ -43,8 +43,10 @@ fr:
           cancel: Retour
       closing_notification:
         page_title: Alerter les usagers
-        page_subtitle_html: Votre démarche est close. Le lien de votre démarche redirige désormais vers cette <a href="%{closing_path}" target="_blank" rel="noopener noreferrer">page de fermeture</a>.
-        page_subtitle_with_redirection_html: Votre démarche est close. Le lien public redirige désormais vers cette <a href="%{redirection_path}" target="_blank" rel="noopener noreferrer">démarche</a>.
+        page_subtitle_html: Votre démarche est close. Le lien de votre démarche redirige désormais vers cette %{link}.
+        page_subtitle_with_redirection_html: Votre démarche est close. Le lien public redirige désormais vers cette %{link}.
+        closing_page_link: page de fermeture
+        redirection_link: démarche
         callout_content: Vous avez la possibilité de continuer à instruire les dossiers déposés. Si vous n’avez pas l’intention d’instruire ces dossiers, nous vous invitons à en informer les usagers.
         email_toggle_brouillon:
           one: Souhaitez-vous envoyer un email à l’utilisateur avec un dossier en brouillon ?
@@ -96,7 +98,7 @@ fr:
         dpd_part_1: Avez-vous bien pensé à informer votre Délégué à la Protection des Données personnelles (DPD).
         dpd_part_2: Si votre démarche propose de collecter des données personnelles, vous devez informer votre DPD. Chaque organisme en a un.
         dpd_part_3: "Ce dernier pourra vous aider dans la finalisation de votre démarche, et vous inviter à vous interroger sur les données collectées, et sur la pertinence de ces dernières. N’oubliez pas : toutes les démarches qui contiennent des données personnelles doivent être consignées dans un registre des traitements :"
-        dpd_part_4: Comment faire ? Vous pouvez soit lui communiquer par email le lien vers la démarche en test, ou bien le nommer « administrateur ». Dans tous les cas, ne publiez votre démarche qu’après avoir eu son avis.
+        dpd_part_4: Comment faire ? Vous pouvez soit lui communiquer par email le lien vers la démarche en test, ou bien le nommer « administrateur ». Dans tous les cas, ne publiez votre démarche qu’après avoir eu son avis.
         back_to_procedure: 'Annuler et revenir à la page de la démarche'
         submit: Publier
       check_path:
@@ -190,3 +192,5 @@ fr:
         not_administrateur:
           one: "%{emails} n’est pas associé à un compte administrateur"
           other: "%{emails} ne sont pas associés à des comptes administrateurs"
+      pro_connect_restricted:
+        unavailable_france_connect_plus_required: "Indisponible : la démarche exige FranceConnect+ de ses usagers."

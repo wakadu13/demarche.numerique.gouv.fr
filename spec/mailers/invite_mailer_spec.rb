@@ -5,7 +5,20 @@ RSpec.describe InviteMailer, type: :mailer do
   subject { InviteMailer.invite_user(invite) }
 
   describe '.invite_user' do
-    let(:invite) { create(:invite, user: create(:user)) }
+    let(:invite) { create(:invite, user: create(:user), email_sender: 'sender@example.com') }
+
+    it 'renders the translated body' do
+      body = subject.body.decoded
+      expect(body).to include("L’utilisateur sender@example.com souhaite")
+      expect(body).to include("merci de suivre ce lien : <a href=")
+    end
+
+    it "has a subject in the invited user's locale" do
+      expect(subject.subject).to eq("Participez à l’élaboration d’un dossier")
+      invite.user.update!(locale: 'en')
+      expect(I18n.with_locale(:fr) { InviteMailer.invite_user(invite).subject }).to eq("Participate in drafting an application")
+    end
+
     it 'creates a target_user_link' do
       expect { deliver }
         .to change { TargetedUserLink.where(target_model: invite, user: invite.user).count }
@@ -56,7 +69,20 @@ RSpec.describe InviteMailer, type: :mailer do
   end
 
   describe '.invite_guest' do
-    let(:invite) { create(:invite, user: nil, email: 'kikoo@lol.fr') }
+    subject { InviteMailer.invite_guest(invite) }
+    let(:invite) { create(:invite, user: nil, email: 'kikoo@lol.fr', email_sender: 'sender@example.com') }
+
+    it 'renders the translated body' do
+      body = subject.body.decoded
+      expect(body).to include("L’utilisateur sender@example.com souhaite")
+      expect(body).to include("<strong>#{invite.dossier.procedure.libelle}</strong>")
+      expect(body).to include("Cette plateforme permet")
+      expect(body).to include("l’adresse électronique kikoo@lol.fr sur <a href=")
+    end
+
+    it "has a subject in the default locale, not the sender's" do
+      expect(I18n.with_locale(:en) { subject.subject }).to eq("sender@example.com vous invite à consulter un dossier")
+    end
 
     it 'creates a target_user_link' do
       expect { deliver }
@@ -101,7 +127,7 @@ RSpec.describe InviteMailer, type: :mailer do
     end
 
     context 'message contains malicious link' do
-      let(:invite) { create(:invite, user: create(:user), message: "Coucou\n<a href=\"https://malicious.site\">trusted anchor</a>") }
+      let(:invite) { create(:invite, user: nil, message: "Coucou\n<a href=\"https://malicious.site\">trusted anchor</a>") }
       it 'sanitize message' do
         expect(subject.body.decoded).to match(%r{<p>Coucou\s+<br />trusted anchor</p>})
       end

@@ -1,0 +1,10 @@
+fr:
+  instructeurs:
+    contact_informations:
+      edit:
+        heading: Modifier les informations de contact
+      heading:
+        agency: Service
+        title: Contact
+      new:
+        heading: Informations de contact

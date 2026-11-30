@@ -48,7 +48,7 @@ describe 'Prefilling a dossier (with a GET request):', js: true do
   let(:commune_value) { ['01540', '01457'] }
   let(:commune_libelle) { 'Vonnas (01540)' }
   let(:address_value) { "20 Avenue de Ségur 75007 Paris" }
-  let(:sub_type_de_champs_repetition) { procedure.active_revision.children_of(type_de_champ_repetition) }
+  let(:sub_type_de_champs_repetition) { procedure.active_revision.type_de_champ(type_de_champ_repetition.stable_id).flat_children }
   let(:text_repetition_libelle) { sub_type_de_champs_repetition.first.libelle }
   let(:integer_repetition_libelle) { sub_type_de_champs_repetition.second.libelle }
   let(:text_repetition_value) { "First repetition text" }
@@ -102,7 +102,7 @@ describe 'Prefilling a dossier (with a GET request):', js: true do
 
   context 'when authenticated with existing dossier and session params (ie: reload the page)' do
     let(:user) { create(:user, password: password) }
-    let(:dossier) { create(:dossier, :prefilled, procedure:, prefill_token: "token", user: nil) }
+    let(:dossier) { create(:dossier, :prefilled, :with_individual, procedure:, prefill_token: "token", user: nil) }
     let(:public_type_de_champs) { [{}] }
 
     before do
@@ -184,10 +184,14 @@ describe 'Prefilling a dossier (with a GET request):', js: true do
           sign_up_with user_email, password
           expect(page).to have_content "nous avons besoin de vérifier votre adresse électronique #{user_email}"
 
+          travel 3.minutes
+          visit current_url
+          expect(page).to have_button(exact_text: 'Renvoyer un email de confirmation', disabled: false)
+
           clear_emails
           perform_enqueued_jobs do
             click_on "Renvoyer un email de confirmation"
-            expect(page).to have_content("vous recevrez sous quelques minutes un message")
+            expect(page).to have_content("vous recevrez sous quelques minutes un email avec des instructions pour activer votre compte")
           end
 
           click_confirmation_link_for user_email, in_another_browser: true

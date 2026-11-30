@@ -17,6 +17,8 @@ class Procedure < ApplicationRecord
   include ProcedureDossierVidePdfConcern
   include ProcedureEmailTemplatesConcern
   include ProcedureArchiveWeightConcern
+  include ProcedureExportOrderConcern
+  include ProcedurePreviewDossiersConcern
 
   include Discard::Model
   self.discard_column = :hidden_at
@@ -37,6 +39,7 @@ class Procedure < ApplicationRecord
 
   def public_draft_type_de_champs = draft_revision&.public_flat_type_de_champs || []
   def private_draft_type_de_champs = draft_revision&.private_flat_type_de_champs || []
+  def draft_type_de_champs = draft_revision&.type_de_champs || []
   def public_published_type_de_champs = published_revision&.public_flat_type_de_champs || []
   def private_published_type_de_champs = published_revision&.private_flat_type_de_champs || []
 
@@ -119,6 +122,21 @@ class Procedure < ApplicationRecord
     end
   end
 
+  # The types de champ of the aggregated tree, laid out (TypeDeChampLayout):
+  # each one in its latest version, where the newest published revision lays
+  # it, or at the end of its last-known container once removed. They are the
+  # procedure's own instances, distinct from the ones its revisions lay out.
+  #
+  # It is memoized by published revision, as the tree is. A procedure never
+  # published lays out its draft anew at every call, as it changes with every
+  # edit.
+  def aggregated_type_de_champs
+    return TypeDeChampLayout.lay_out(aggregated_type_de_champ_tree) if published_revision_id.nil?
+
+    @aggregated_type_de_champs ||= {}
+    @aggregated_type_de_champs[published_revision_id] ||= TypeDeChampLayout.lay_out(aggregated_type_de_champ_tree)
+  end
+
   # In the order of their publication, which is not always the one of their
   # ids, and always ending with the published revision. A revision which is no
   # longer the draft is not always a published one: a few drafts were left
@@ -132,55 +150,36 @@ class Procedure < ApplicationRecord
     [*past_revisions, published_revision]
   end
 
-  def all_revisions_type_de_champs(parent: nil, with_header_section: false)
-    if brouillon?
-      if parent.nil?
-        (with_header_section ? TypeDeChamp.with_header_section : TypeDeChamp.fillable)
-          .joins(:revision_type_de_champs)
-          .where(revision_type_de_champs: { revision_id: draft_revision_id, parent_id: nil })
-          .order(:private, :position)
-      else
-        draft_revision.children_of(parent)
-      end
-    else
-      # 'sti': entries marshalled before the TypeDeChamp STI deserialize as the
-      # base class, without the typed behavior.
-      cache_key = ['all_revisions_type_de_champs', 'sti', published_revision, parent, with_header_section, ActiveRecord::VERSION::STRING].compact
-      Rails.cache.fetch(cache_key, expires_in: 1.month) { published_revisions_type_de_champs(parent:, with_header_section:) }
-    end
-  end
-
-  def type_de_champs_for_procedure_export
-    all_revisions_type_de_champs.not_repetition
+  def effective_revision_ids
+    brouillon? ? [draft_revision_id] : revisions.ids - [draft_revision_id]
   end
 
   # The template tag parser's vocabulary (mail templates, attestations,
   # dossier submitted messages) — not the tag picker, which offers the active
-  # revision only. Two properties are load-bearing:
+  # revision only. Three properties are load-bearing:
   # - on a published procedure the draft revision is included, so tags for
   #   not-yet-published champs parse on dossiers following the draft revision
   #   (procedure preview);
   # - every version of a type de champ is returned — no deduplication by
   #   stable_id: legacy tags reference champs by libellé, so libellés from
-  #   older revisions must keep matching.
-  # Both are pinned in tags_substitution_concern_spec ('replace_tags' with
-  # revisions and with a draft-only champ).
+  #   older revisions must keep matching;
+  # - the ones within a repetition are left out: a tag never resolves to them,
+  #   and their libellé would shadow the same libellé outside the repetition.
+  # They are pinned in tags_substitution_concern_spec ('replace_tags' with
+  # revisions, with a draft-only champ and with a libellé held twice).
+  #
+  # The stable ids come from the aggregated tree and the draft's, their
+  # versions from the procedure: a stable id never crosses a repetition.
+  #
+  # Ordered by id as well: the oldest have no created_at, and the latest of
+  # the ones sharing a libellé is the one a tag resolves to.
   def type_de_champs_for_tags
+    trees = [aggregated_type_de_champ_tree, draft_revision.type_de_champ_tree]
+
     TypeDeChamp
       .fillable
-      .joins(:revisions)
-      .where(procedure_revisions: brouillon? ? { id: draft_revision_id } : { procedure_id: id })
-      .where(revision_type_de_champs: { parent_id: nil })
-      .order(:created_at)
-      .distinct(:id)
-  end
-
-  def public_type_de_champs_for_tags
-    type_de_champs_for_tags.public_only
-  end
-
-  def private_type_de_champs_for_tags
-    type_de_champs_for_tags.private_only
+      .where(procedure_id: id, stable_id: TypeDeChampTree.root_stable_ids(trees))
+      .order(:created_at, :id)
   end
 
   def revisions_with_pending_dossiers
@@ -190,7 +189,7 @@ class Procedure < ApplicationRecord
         .state_en_construction_ou_instruction
         .distinct(:revision_id)
         .pluck(:revision_id)
-      ProcedureRevision.includes(:revision_type_de_champs).where(id: ids)
+      ProcedureRevision.where(id: ids).to_a.tap { ProcedureRevision.preload_type_de_champs(it) }
     end
   end
 
@@ -247,8 +246,8 @@ class Procedure < ApplicationRecord
       .where(hidden_at: ...1.month.ago)
   end
 
-  scope :for_api_v2, -> { with_active_revision.includes(administrateurs: :user) }
-  scope :with_active_revision, -> { includes(draft_revision: :revision_type_de_champs, published_revision: :revision_type_de_champs) }
+  scope :for_api_v2, -> { includes(:draft_revision, :published_revision, administrateurs: :user) }
+  scope :with_active_revision, -> { includes(:draft_revision, :published_revision) }
 
   scope :order_by_position_for, -> (instructeur) {
     joins(:instructeurs_procedures)
@@ -274,6 +273,9 @@ class Procedure < ApplicationRecord
   }, prefix: true
 
   before_create :enable_pro_connect_for_moral_procedure
+
+  # A procedure open to ProConnect users only has no usager to identify with FranceConnect+
+  validates :france_connect_plus_required, absence: true, if: :pro_connect_restriction_all?
 
   validates :libelle, presence: true, allow_blank: false, allow_nil: false
   validates :description, presence: true, allow_blank: false, allow_nil: false
@@ -315,6 +317,11 @@ class Procedure < ApplicationRecord
     'type_de_champs/date': true,
     'type_de_champs/repetition': true,
     on: [:private_type_de_champs_editor, :publication]
+
+  # A cycle crosses both collections: validated once over both, from either editor.
+  validates :draft_type_de_champs,
+    'type_de_champs/condition_cycle': true,
+    on: [:public_type_de_champs_editor, :private_type_de_champs_editor, :publication]
 
   validate :check_juridique, on: [:create, :publication]
 
@@ -410,6 +417,12 @@ class Procedure < ApplicationRecord
     end
   end
 
+  # Exception: while the procedure is not published yet, its administrateurs may fill
+  # (test) dossiers without FranceConnect+
+  def france_connect_plus_guarded? = france_connect_plus_required? && !brouillon?
+
+  def france_connect_plus_missing?(user_session) = france_connect_plus_guarded? && !user_session&.via_france_connect_plus?
+
   def enable_pro_connect_restriction!(level)
     update!(
       pro_connect_restriction: level,
@@ -437,7 +450,6 @@ class Procedure < ApplicationRecord
   end
 
   def draft_changed?
-    preload_draft_and_published_revisions
     !brouillon? && (type_de_champs_revision_changes.present? || ineligibilite_rules_revision_changes.present?)
   end
 
@@ -447,17 +459,6 @@ class Procedure < ApplicationRecord
 
   def ineligibilite_rules_revision_changes
     published_revision.compare_ineligibilite_rules(draft_revision)
-  end
-
-  def preload_draft_and_published_revisions
-    revisions = []
-    if !association(:published_revision).loaded? && published_revision_id.present?
-      revisions.push(published_revision)
-    end
-    if !association(:draft_revision).loaded? && draft_revision_id.present?
-      revisions.push(draft_revision)
-    end
-    ProcedureRevisionPreloader.new(revisions).all if !revisions.empty?
   end
 
   def accepts_new_dossiers?
@@ -598,7 +599,7 @@ class Procedure < ApplicationRecord
   end
 
   def routing_champs
-    active_revision.public_revision_type_de_champs.filter(&:used_by_routing_rules?).map(&:libelle)
+    active_revision.public_root_type_de_champs.filter { used_by_routing_rules?(it) }.map(&:libelle)
   end
 
   def champ_value_in_condition?
@@ -813,46 +814,6 @@ class Procedure < ApplicationRecord
       .filter { it.is_a?(Referentiels::APIReferentiel) }
       .flat_map(&:tiptap_mention_stable_ids)
       .uniq
-  end
-
-  def published_revisions_type_de_champs(parent: nil, with_header_section: false)
-    # all published revisions
-    revision_ids = revisions.ids - [draft_revision_id]
-    # fetch all parent types de champ
-    parent_ids = if parent.present?
-      ProcedureRevisionTypeDeChamp
-        .where(revision_id: revision_ids)
-        .joins(:type_de_champ)
-        .where(type_de_champ: { stable_id: parent.stable_id })
-        .ids
-    end
-
-    # fetch all type_de_champ.stable_id for all the revisions expect draft
-    # and for each stable_id take the bigger (more recent) type_de_champ.id
-    type_de_champs_scope = with_header_section ? TypeDeChamp.with_header_section : TypeDeChamp.fillable
-    recent_ids = type_de_champs_scope
-      .joins(:revision_type_de_champs)
-      .where(revision_type_de_champs: { revision_id: revision_ids, parent_id: parent_ids })
-      .group(:stable_id).pluck('MAX(types_de_champ.id)')
-
-    # fetch the more recent procedure_revision_types_de_champ
-    # which includes recents_ids
-    recents_prtdc = ProcedureRevisionTypeDeChamp
-      .unscope(:eager_load)
-      .where(type_de_champ_id: recent_ids)
-      .where.not(revision_id: draft_revision_id)
-      .group(:type_de_champ_id)
-      .pluck('MAX(id)')
-
-    TypeDeChamp
-      .joins(:revision_type_de_champs)
-      .where(revision_type_de_champs: { id: recents_prtdc }).then do |relation|
-        if feature_enabled?(:export_order_by_revision) # Fonds Verts, en attente d’exports personnalisables
-          relation.order(:private, 'revision_type_de_champs.revision_id': :desc, position: :asc)
-        else
-          relation.order(:private, :position, 'revision_type_de_champs.revision_id': :desc)
-        end
-      end
   end
 
   def validates_associated_draft_revision_with_context

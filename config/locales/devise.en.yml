@@ -1,12 +1,15 @@
 en:
   devise:
+    confirmations:
+      send_paranoid_instructions: If your email address exists in our database, you will receive an email with instructions to activate your account in a few minutes.
     mailer:
       email_changed:
         subject: Change of your account email address
     failure:
       inactivity: For your security, your session expired after a spell of inactivity. Please sign in again.
       expired: For your security, your session has expired. Please sign in again.
-      logout_all: You signed out of all your devices. Please sign in again.
+      france_connect_unlinked: A FranceConnect identity was unlinked from your account. Please sign in again.
+      logout_all: This device was signed out from another device. Please sign in again.
       logout_device: This device was signed out from your profile. Please sign in again.
       new_session: You were signed out because a new sign in happened on your account. If it was not you, change your password.
       session_revoked: Your session was closed. Please sign in again.

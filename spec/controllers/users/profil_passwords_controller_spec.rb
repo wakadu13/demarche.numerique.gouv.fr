@@ -18,25 +18,39 @@ describe Users::ProfilPasswordsController, type: :controller do
       expect(response).to have_http_status(:ok)
       expect(response.body).to include('Mot de passe actuel')
       expect(response.body).to include('Réinitialiser mon mot de passe')
+      expect(response.body).not_to include('Ce mot de passe concerne uniquement votre compte local.')
     end
 
     context 'when the account is linked to FranceConnect' do
-      before { create(:france_connect_information, user: user) }
+      before { create(:france_connect_information, user:) }
 
-      it 'reassures the user that FranceConnect is not affected' do
+      it 'says the password is not FranceConnect’s' do
         get :edit
 
-        expect(response.body).to include('Votre connexion FranceConnect n’est pas concernée')
+        expect(response.body).to include('Ce mot de passe concerne uniquement votre compte local. Il sera utilisé lors de vos connexions avec votre adresse électronique, et non via FranceConnect.')
       end
     end
 
     context 'when the account is linked to ProConnect' do
-      before { create(:pro_connect_information, user: user) }
+      before { create(:pro_connect_information, user:) }
 
-      it 'reassures the user that ProConnect is not affected' do
+      it 'says the password is not ProConnect’s' do
         get :edit
 
-        expect(response.body).to include('Votre connexion ProConnect n’est pas concernée')
+        expect(response.body).to include('Ce mot de passe concerne uniquement votre compte local. Il sera utilisé lors de vos connexions avec votre adresse électronique, et non via ProConnect.')
+      end
+    end
+
+    context 'when the account is linked to both' do
+      before do
+        create(:france_connect_information, user:)
+        create(:pro_connect_information, user:)
+      end
+
+      it 'says the password is neither FranceConnect’s nor ProConnect’s' do
+        get :edit
+
+        expect(response.body).to include('Ce mot de passe concerne uniquement votre compte local. Il sera utilisé lors de vos connexions avec votre adresse électronique, et non via FranceConnect ou ProConnect.')
       end
     end
   end
@@ -116,6 +130,12 @@ describe Users::ProfilPasswordsController, type: :controller do
       let(:submitted_current) { 'ce n’est pas le bon mot de passe' }
 
       it_behaves_like 'a rejected change'
+
+      it 'also shows the error at the top of the page' do
+        update_request
+
+        expect(flash.now[:alert]).to contain_exactly(a_string_including('est incorrect. Saisir votre mot de passe actuel'))
+      end
     end
 
     context 'with a blank current password' do
@@ -129,12 +149,44 @@ describe Users::ProfilPasswordsController, type: :controller do
       let(:submitted_confirmation) { '' }
 
       it_behaves_like 'a rejected change'
+
+      it 'also shows the error at the top of the page' do
+        update_request
+
+        expect(flash.now[:alert]).to contain_exactly(a_string_including('est vide. Saisir un nouveau mot de passe'))
+      end
     end
 
     context 'with a mismatched confirmation' do
       let(:submitted_confirmation) { 'autre chose de tout aussi long' }
 
       it_behaves_like 'a rejected change'
+    end
+
+    context 'with the current password as the new one' do
+      let(:submitted_new) { current_password }
+      let(:submitted_confirmation) { current_password }
+
+      it_behaves_like 'a rejected change'
+
+      it 'tells the user to pick a different password' do
+        update_request
+
+        expect(controller.current_user.errors).to be_of_kind(:password, :same_as_current)
+      end
+    end
+
+    context 'with a wrong current password and the real one as the new one' do
+      let(:submitted_current) { 'ce n’est pas le bon mot de passe' }
+      let(:submitted_new) { current_password }
+      let(:submitted_confirmation) { current_password }
+
+      it 'only reports the wrong current password' do
+        update_request
+
+        expect(controller.current_user.errors).to be_of_kind(:current_password, :invalid)
+        expect(controller.current_user.errors).not_to be_of_kind(:password, :same_as_current)
+      end
     end
 
     context 'with a weak new password' do

@@ -8,7 +8,7 @@ describe 'Instructing a dossier:', js: true do
   let(:password) { SECURE_PASSWORD }
   let!(:instructeur) { create(:instructeur, password: password) }
 
-  let!(:procedure) { create(:procedure, :published, instructeurs: [instructeur], private_type_de_champs: [{ type: 'checkbox', libelle: 'Yes/No', stable_id: 99 }, { libelle: 'Nom', mandatory: true, condition: ds_eq(champ_value(99), constant(true)) }]) }
+  let!(:procedure) { create(:procedure, :published, instructeurs: [instructeur], instructeurs_can_edit_dossiers: true, private_type_de_champs: [{ type: 'checkbox', libelle: 'Yes/No', stable_id: 99 }, { libelle: 'Nom', mandatory: true, condition: ds_eq(champ_value(99), constant(true)) }]) }
   let!(:dossier) { create(:dossier, :en_construction, :with_entreprise, procedure: procedure) }
 
   scenario 'A instructeur can signin by email' do
@@ -65,14 +65,41 @@ describe 'Instructing a dossier:', js: true do
     expect(page).to have_current_path(instructeur_dossier_path(procedure, 'suivis', dossier))
     expect(page).to have_selector(".back-btn[href=\"#{instructeur_procedure_path(procedure, statut: 'suivis')}\"]")
 
+    # Changing the state from the dossier page refreshes the regions reading the state
+    # without reloading the page: a message being written, with its attachment (which the
+    # persisted-form cache does not cover), survives it.
+    within('.fr-tabs') { click_on 'Messagerie' }
+    click_on 'Nouveau message'
+    fill_in 'commentaire_body', with: 'Message en cours de rédaction'
+    attach_file('Pièce jointe', Rails.root + 'spec/fixtures/files/piece_justificative_0.pdf')
+    expect(page).to have_text('piece_justificative_0.pdf')
+
     click_on 'Passer en instruction'
 
     expect(page).to have_text('Dossier passé en instruction.')
     expect(page).to have_text('Rendre une décision')
     expect(page).to have_selector('.fr-badge', text: 'en instruction')
+    expect(page).to have_field('commentaire_body', with: 'Message en cours de rédaction')
+    expect(page).to have_text('piece_justificative_0.pdf')
 
     dossier.reload
     expect(dossier.state).to eq(Dossier.states.fetch(:en_instruction))
+
+    # The "Modifier le dossier" button lives outside the header and is refreshed too.
+    within('.fr-tabs') { click_on 'Demande' }
+    expect(find_button('Modifier le dossier', disabled: true)[:title]).to eq('Vous ne pouvez pas modifier ce dossier car il est en instruction')
+
+    find('.en-construction-menu button.dropdown-button').click
+    within('#menu-en-construction') { click_on 'Repasser en construction' }
+
+    expect(page).to have_text('Dossier repassé en construction.')
+    expect(page).to have_selector('.fr-badge', text: 'en construction')
+    expect(page).to have_link('Modifier le dossier')
+
+    click_on 'Passer en instruction'
+
+    expect(page).to have_selector('.fr-badge', text: 'en instruction')
+    expect(page).to have_button('Modifier le dossier', disabled: true)
 
     # A mandatory annotation left empty: the autosave stream shows the alert
     # and hides the decision tiles in the instruction modal, the next save
@@ -115,6 +142,8 @@ describe 'Instructing a dossier:', js: true do
 
     expect(page).to have_text('Le dossier a bien été traité. L’usager a été informé que son dossier a été accepté.')
     expect(page).to have_button('Déplacer dans “à archiver“')
+    # The "Historique" block of the demande tab is refreshed too
+    expect(page).to have_text('Accepté le')
 
     dossier.reload
     expect(dossier.state).to eq(Dossier.states.fetch(:accepte))
@@ -366,6 +395,21 @@ describe 'Instructing a dossier:', js: true do
       expect(page).to have_css('.fr-tag', text: "À relancer", count: 1)
       expect(page).to have_css('.fr-tag', text: "Complet", count: 2)
       expect(dossier.dossier_labels.count).to eq(1)
+    end
+
+    scenario 'Screen readers can tell a menu button from a disclosure button' do
+      login_as(instructeur.user, scope: :user)
+      visit instructeur_dossier_path(procedure, dossier)
+
+      label_button = find('button[aria-expanded="false"]:not([aria-haspopup])', text: 'Ajouter un label')
+      label_button.send_keys(:down)
+      expect(page).to have_selector('button[aria-expanded="false"]', text: 'Ajouter un label')
+      label_button.click
+      expect(page).to have_selector('button[aria-expanded="true"]:focus', text: 'Ajouter un label')
+
+      find('button[aria-haspopup="menu"]', text: 'Imprimer').send_keys(:down)
+      expect(page).to have_selector('button[aria-expanded="true"]', text: 'Imprimer')
+      expect(page).to have_selector('[role="menuitem"]:focus', text: 'Tout le dossier')
     end
   end
 

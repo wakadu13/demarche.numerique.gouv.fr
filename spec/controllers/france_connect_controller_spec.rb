@@ -140,7 +140,7 @@ describe FranceConnectController, type: :controller do
             it 'keeps the choice to stay signed in' do
               subject
 
-              expect(warden.session(:user)[SessionRegistrableConcern::PERSISTENT_KEY]).to be(true)
+              expect(fc_user.user_sessions.find_by!(login_method: :france_connect).persistent).to be(true)
             end
           end
 
@@ -155,7 +155,7 @@ describe FranceConnectController, type: :controller do
               subject
 
               expect(controller.current_user).to eq(fc_user)
-              expect(warden.session(:user)[SessionRegistrableConcern::PERSISTENT_KEY]).to be_nil
+              expect(fc_user.user_sessions.sole.persistent).to be(false)
             end
           end
 
@@ -248,6 +248,22 @@ describe FranceConnectController, type: :controller do
         expect(flash[:alert]).to be_present
       end
     end
+
+    context 'when the callback is replayed' do
+      [
+        OpenIDConnect::ResponseObject::IdToken::InvalidNonce.new('Invalid ID Token: Nonce does not match'),
+        OpenIDConnect::Unauthorized.new(401, 'Access Token Invalid or Expired'),
+      ].each do |error|
+        it "sends back to sign in on #{error.class}" do
+          allow(FranceConnectService).to receive(:retrieve_user_informations).and_raise(error)
+
+          subject
+
+          expect(response).to redirect_to(new_user_session_path)
+          expect(flash[:alert]).to include('Une erreur est survenue lors de la connexion')
+        end
+      end
+    end
   end
 
   describe '#merge_using_fc_email' do
@@ -259,7 +275,7 @@ describe FranceConnectController, type: :controller do
         .merge(france_connect_particulier_id: user_info['sub'])
     end
     let!(:fci) { FranceConnectInformation.create!(fci_attributes) }
-    let(:merge_token) { fci.create_merge_token! }
+    let(:merge_token) { fci.create_merge_token!(login_method: :france_connect) }
 
     before do
       allow(UserMailer).to receive_message_chain(:custom_confirmation_instructions, :deliver_later)
@@ -469,7 +485,7 @@ describe FranceConnectController, type: :controller do
         .merge(france_connect_particulier_id: user_info['sub'])
     end
     let(:fci) { FranceConnectInformation.create!(fci_attributes) }
-    let(:merge_token) { fci.create_merge_token! }
+    let(:merge_token) { fci.create_merge_token!(login_method: :france_connect) }
     let(:email) { 'EXISTING_account@a.com ' }
     let(:password) { SECURE_PASSWORD }
     let(:format) { :turbo_stream }
@@ -583,7 +599,7 @@ describe FranceConnectController, type: :controller do
         .merge(france_connect_particulier_id: user_info['sub'])
     end
     let(:fci) { FranceConnectInformation.create!(fci_attributes) }
-    let(:merge_token) { fci.create_merge_token! }
+    let(:merge_token) { fci.create_merge_token!(login_method: :france_connect) }
     let(:email) { 'requested_email@.a.com' }
 
     subject { post :send_email_merge_request, params: { merge_token: merge_token, email: }.merge(extra_params) }

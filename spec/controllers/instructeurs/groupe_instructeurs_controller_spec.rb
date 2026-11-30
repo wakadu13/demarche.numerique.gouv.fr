@@ -43,6 +43,10 @@ describe Instructeurs::GroupeInstructeursController, type: :controller do
         expect(response.body).not_to include(gi_1_1.label)
         expect(response.body).not_to include(gi_2_2.label)
       end
+
+      it 'names the group in each view link' do
+        expect(response.body).to have_link("voir le groupe « #{gi_1_2.label} »", href: instructeur_groupe_path(procedure, gi_1_2))
+      end
     end
 
     context 'when i am an instructor of the procedure, and instructeurs_self_management_enabled is false' do
@@ -101,6 +105,35 @@ describe Instructeurs::GroupeInstructeursController, type: :controller do
         expect(response.body).not_to have_selector('#instructeur-emails-domain-hint')
       end
     end
+
+    context 'breadcrumbs' do
+      let(:libelle) { 'Une démarche au libellé bien trop long pour tenir dans le fil d’Ariane' }
+      let(:truncated_libelle) { libelle.truncate_words(10) }
+
+      before do
+        procedure.update!(libelle:, routing_enabled:)
+        get :show, params: { procedure_id: procedure.id, id: gi_1_2.id }
+      end
+
+      context 'with routing' do
+        let(:routing_enabled) { true }
+
+        it 'truncates the procedure label and names the teams step after its page' do
+          expect(response.body).to have_link(truncated_libelle, href: instructeur_procedure_path(procedure))
+          expect(response.body).to have_link('Gestion des instructeurs', href: instructeur_groupes_path(procedure))
+        end
+      end
+
+      context 'without routing' do
+        let(:routing_enabled) { false }
+
+        it 'truncates the procedure label, has no teams step and names the last step after the menu link' do
+          expect(response.body).to have_link(truncated_libelle, href: instructeur_procedure_path(procedure))
+          expect(response.body).not_to have_link(href: instructeur_groupes_path(procedure))
+          expect(response.body).to have_selector('.fr-breadcrumb__list li:last-child [aria-current="page"]', text: 'Gestion des instructeurs')
+        end
+      end
+    end
   end
 
   describe '#add_instructeurs' do
@@ -128,6 +161,19 @@ describe Instructeurs::GroupeInstructeursController, type: :controller do
         expect(subject).to redirect_to(instructeur_groupe_path(procedure, gi_1_2))
         expect(GroupeInstructeurMailer).to have_received(:confirm_and_notify_added_instructeur).with(instance_of(Instructeur), gi_1_2, anything)
         expect(GroupeInstructeurMailer).not_to have_received(:notify_added_instructeurs)
+      end
+    end
+
+    context 'when the instructeur reads the site in English' do
+      let(:new_instructeur_email) { "new_instructeur@#{instructeur.email_domain}" }
+
+      before do
+        instructeur.user.update!(locale: 'en')
+        subject
+      end
+
+      it 'calls the groupe instructeur a team' do
+        expect(flash.notice).to eq("The reviewer #{new_instructeur_email} was assigned to the team ‘groupe instructeur 2’.")
       end
     end
 

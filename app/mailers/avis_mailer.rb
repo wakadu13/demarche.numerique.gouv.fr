@@ -34,40 +34,42 @@ class AvisMailer < ApplicationMailer
 
     @url = targeted_user_link_url(id: targeted_user_link.id, confirmation_token: @confirmation_token.presence, batch: @multiple)
 
-    if !user.active?
-      @call_to_action = "Inscrivez-vous pour donner votre avis"
-    elsif user.unverified_email?
-      @call_to_action = 'Confirmez votre adresse électronique pour donner votre avis'
-    elsif @multiple
-      @call_to_action = 'Toutes vos demandes d’avis pour cette démarche'
-    else
-      @call_to_action = 'Donnez votre avis'
-    end
-
-    if @multiple
-      subject = "Donnez votre avis sur plusieurs dossiers"
-      @claimant_email = @avis_unique.claimant.email
-    else
-      subject = "Donnez votre avis sur le dossier n° #{@avis_unique.dossier.id} (#{@avis_unique.dossier.procedure.libelle})"
-      @claimant_email = @avis_unique.claimant.email
-    end
+    @claimant_email = @avis_unique.claimant.email
 
     bypass_unverified_mail_protection!
 
-    mail(to: email, subject: subject)
+    use_recipient_locale(user)
+    @call_to_action =
+      if !user.active?
+        t("avis_mailer.avis_invitation_and_confirm_email.call_to_action.sign_up")
+      elsif user.unverified_email?
+        t("avis_mailer.avis_invitation_and_confirm_email.call_to_action.confirm_email")
+      elsif @multiple
+        t("avis_mailer.avis_invitation_and_confirm_email.call_to_action.all_requests")
+      else
+        t("avis_mailer.avis_invitation_and_confirm_email.call_to_action.give_opinion")
+      end
+
+    subject =
+      if @multiple
+        t("avis_mailer.avis_invitation_and_confirm_email.subject_multiple")
+      else
+        t("avis_mailer.avis_invitation_and_confirm_email.subject_single", dossier_id: @avis_unique.dossier.id, libelle_demarche: @avis_unique.dossier.procedure.libelle)
+      end
+
+    mail(to: email, subject:)
   end
 
   # i18n-tasks-use t("avis_mailer.#{action}.subject")
   def notify_new_commentaire_to_expert(dossier, avis, expert)
     return if not_revoked_avis(avis).empty?
 
-    I18n.with_locale(dossier.user_locale) do
-      @dossier = dossier
-      @avis = avis
-      @subject = default_i18n_subject(dossier_id: dossier.id, libelle_demarche: dossier.procedure.libelle)
+    use_recipient_locale(expert.user)
+    @dossier = dossier
+    @avis = avis
+    @subject = default_i18n_subject(dossier_id: dossier.id, libelle_demarche: dossier.procedure.libelle)
 
-      mail(to: expert.email, subject: @subject)
-    end
+    mail(to: expert.email, subject: @subject)
   end
 
   # avis is the recipient's own avis on the dossier, not the one just given.
@@ -75,13 +77,12 @@ class AvisMailer < ApplicationMailer
     # Checked at delivery: the dossier may be deleted between enqueue and a retry.
     return if not_revoked_avis(avis).empty? || !avis.dossier.visible_by_administration?
 
-    I18n.with_locale(avis.dossier.user_locale) do
-      @dossier = avis.dossier
-      @avis = avis
-      @subject = default_i18n_subject(dossier_id: @dossier.id)
+    use_recipient_locale(avis.expert.user)
+    @dossier = avis.dossier
+    @avis = avis
+    @subject = default_i18n_subject(dossier_id: @dossier.id)
 
-      mail(to: avis.expert.email, subject: @subject)
-    end
+    mail(to: avis.expert.email, subject: @subject)
   end
 
   def self.critical_email?(action_name)

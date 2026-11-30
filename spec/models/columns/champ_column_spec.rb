@@ -6,7 +6,7 @@ describe Columns::ChampColumn do
 
     context 'without any cast' do
       let(:dossier) { create(:dossier, :with_populated_champs, procedure:) }
-      let(:type_de_champs) { procedure.all_revisions_type_de_champs }
+      let(:type_de_champs) { procedure.aggregated_type_de_champs.root_type_de_champs }
 
       it 'extracts values for columns and type de champ', :slow do
         expect_type_de_champ_values('civilite', eq(["M."]))
@@ -27,7 +27,7 @@ describe Columns::ChampColumn do
             "440117620",
             "GRTGAZ",
             "GRTGAZ",
-            "1990-04-24",
+            Date.new(1990, 4, 24),
             "Transports par conduites",
             nil,
             "92270",
@@ -764,6 +764,23 @@ describe Columns::ChampColumn do
           let(:order) { 'desc' }
           it { is_expected.to eq([tartine_dossier, beurre_dossier, nothing_dossier].map(&:id)) }
         end
+      end
+    end
+
+    context 'for a number champ' do
+      let(:procedure) { create(:procedure, :published, public_type_de_champs: [{ type: :decimal_number, libelle: 'Montant' }]) }
+      let(:column) { procedure.find_column(label: 'Montant') }
+      let(:amounts) { ['100', '9', '-3', '10.5'] }
+      let!(:dossiers_by_amount) do
+        amounts.index_with do |amount|
+          create(:dossier, procedure:).tap { it.public_root_champs.first.update_columns(value: amount) }
+        end
+      end
+
+      context 'asc' do
+        let(:order) { 'asc' }
+
+        it { is_expected.to eq(dossiers_by_amount.values_at('-3', '9', '10.5', '100').map(&:id)) }
       end
     end
 

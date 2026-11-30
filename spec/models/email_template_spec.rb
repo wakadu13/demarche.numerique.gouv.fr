@@ -40,7 +40,7 @@ describe Emails::Depose, type: :model do
     context 'template with invalid tag' do
       let(:email_body) { 'foo --numéro du -- bar' }
 
-      it { expect(subject.errors.full_messages).to eq(["Le champ « Corps de l’email » contient la balise \"numéro du\" qui n’existe pas. Supprimer la balise"]) }
+      it { expect(subject.errors.full_messages).to eq(["Le champ « Corps de l’email » contient la balise « numéro du » qui n’existe pas. Supprimer la balise"]) }
     end
 
     context 'template with unpublished tag' do
@@ -50,7 +50,7 @@ describe Emails::Depose, type: :model do
         procedure.draft_revision.add_type_de_champ(type_champ: :integer_number, libelle: 'age')
       end
 
-      it { expect(subject.errors.full_messages).to eq(["Le champ « Corps de l’email » contient la balise \"age\" qui n’est pas encore publiée. Publier la nouvelle version de la démarche et recommencer"]) }
+      it { expect(subject.errors.full_messages).to eq(["Le champ « Corps de l’email » contient la balise « age » qui n’est pas encore publiée. Publier la nouvelle version de la démarche et recommencer"]) }
     end
 
     context 'template with removed but unpublished tag' do
@@ -60,7 +60,7 @@ describe Emails::Depose, type: :model do
         procedure.draft_revision.remove_type_de_champ(type_de_champ.stable_id)
       end
 
-      it { expect(subject.errors.full_messages).to eq(["Le champ « Corps de l’email » contient la balise \"nom\" qui a été supprimée dans les modifications en cours du formulaire. Supprimer cette balise ou réinitialiser les modifications du formulaire puis recommencer"]) }
+      it { expect(subject.errors.full_messages).to eq(["Le champ « Corps de l’email » contient la balise « nom » qui a été supprimée dans les modifications en cours du formulaire. Supprimer cette balise ou réinitialiser les modifications du formulaire puis recommencer"]) }
     end
 
     context 'template with removed tag' do
@@ -71,7 +71,7 @@ describe Emails::Depose, type: :model do
         procedure.publish_revision!(procedure.administrateurs.first)
       end
 
-      it { expect(subject.errors.full_messages).to eq(["Le champ « Corps de l’email » contient la balise \"nom\" qui a été supprimée. Supprimer la balise"]) }
+      it { expect(subject.errors.full_messages).to eq(["Le champ « Corps de l’email » contient la balise « nom » qui a été supprimée. Supprimer la balise"]) }
     end
 
     context 'template with new tag and old dossier' do
@@ -83,7 +83,7 @@ describe Emails::Depose, type: :model do
         procedure.publish_revision!(procedure.administrateurs.first)
       end
 
-      it { expect(subject.errors.full_messages).to eq(["Le champ « Corps de l’email » contient la balise \"age\" qui n’existe pas sur un des dossiers en cours de traitement. Supprimer la balise"]) }
+      it { expect(subject.errors.full_messages).to eq(["Le champ « Corps de l’email » contient la balise « age » qui n’existe pas sur un des dossiers en cours de traitement. Supprimer la balise"]) }
     end
   end
 end
@@ -257,6 +257,8 @@ describe EmailTemplate do
         it do
           expect(dossier.justificatif_motivation).to be_attached
           is_expected.to include("Télécharger le document justificatif")
+          is_expected.to include("/dossiers/#{dossier.id}/justificatif_motivation")
+          is_expected.not_to include("active_storage")
         end
       end
     end
@@ -530,5 +532,16 @@ describe EmailTemplate do
       expect(template.body).to include('--date de décision--')
       expect(template.body).not_to include('--lien attestation--')
     end
+  end
+end
+
+describe EmailTemplate, '#preview_dossiers', type: :model do
+  let(:procedure) { procedures.individual }
+  let(:states) { -> (klass) { klass.default_for_procedure(procedure).preview_dossiers.transform_values { it.map(&:state) } } }
+
+  it 'offers the deposited dossiers, those in the state the email is sent in first' do
+    expect(states.(Emails::Accepte)).to eq(current: ['accepte', 'en_instruction', 'en_construction'])
+    expect(states.(Emails::Refuse)).to eq(current: ['refuse', 'en_instruction', 'en_construction'])
+    expect(states.(Emails::Depose)).to eq(current: ['en_construction', 'en_instruction'])
   end
 end

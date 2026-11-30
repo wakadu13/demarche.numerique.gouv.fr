@@ -32,6 +32,12 @@ describe BrevoBlockableConcern do
 
       expect(user.reload.brevo_last_blocked_at).to be_nil
     end
+
+    it 'ignores a soft bounce without reporting it' do
+      expect(Sentry).not_to receive(:capture_message)
+
+      User.record_brevo_event(email: user.email, event: 'soft_bounce', at: earlier)
+    end
   end
 
   describe '#record_brevo_block!' do
@@ -63,6 +69,20 @@ describe BrevoBlockableConcern do
 
       expect(user.reload.brevo_last_blocked_at).to eq(later)
     end
+
+    it 'unsubscribes the user on an unsubscription or a spam complaint' do
+      other = users.instructeur
+      user.record_brevo_block!(at: earlier, event: 'unsubscribed')
+      other.record_brevo_block!(at: earlier, event: 'spam')
+
+      expect([user.reload.email_unsubscribed, other.reload.email_unsubscribed]).to eq([true, true])
+    end
+
+    it 'keeps the user subscribed on a hard bounce' do
+      user.record_brevo_block!(at: earlier, event: 'hard_bounce')
+
+      expect(user.reload.email_unsubscribed).to be(false)
+    end
   end
 
   describe '#brevo_blocked?' do
@@ -91,6 +111,52 @@ describe BrevoBlockableConcern do
 
         expect(user.reload.brevo_blocked?).to be(true)
       end
+    end
+  end
+
+  describe '#unblock_brevo_for_critical_mail!' do
+    let(:brevo) { instance_double(Brevo::API, unblock_user: true) }
+
+    before do
+      allow(Brevo::API).to receive(:new).and_return(brevo)
+      user.record_brevo_block!(at: earlier, event: 'spam')
+      user.reload
+    end
+
+    it 'unblocks the address at Brevo and records when' do
+      freeze_time do
+        user.unblock_brevo_for_critical_mail!
+
+        expect(brevo).to have_received(:unblock_user).with(user.email)
+        expect(user.reload).to have_attributes(brevo_unblocked_at: Time.current, updated_at: Time.current)
+      end
+    end
+
+    it 'leaves an invalid address blocked' do
+      user.record_brevo_block!(at: later, event: 'invalid_email')
+
+      user.reload.unblock_brevo_for_critical_mail!
+
+      expect(brevo).not_to have_received(:unblock_user)
+    end
+
+    it 'unblocks once a day at most' do
+      user.update_columns(brevo_unblocked_at: Time.zone.parse('2026-11-02 10:00'))
+      user.record_brevo_block!(at: later, event: 'blocked')
+
+      travel_to(Time.zone.parse('2026-11-03 09:00')) { user.reload.unblock_brevo_for_critical_mail! }
+      expect(brevo).not_to have_received(:unblock_user)
+
+      travel_to(Time.zone.parse('2026-11-03 11:00')) { user.reload.unblock_brevo_for_critical_mail! }
+      expect(brevo).to have_received(:unblock_user).once
+    end
+
+    it 'records nothing when Brevo refuses' do
+      allow(brevo).to receive(:unblock_user).and_return(false)
+
+      user.unblock_brevo_for_critical_mail!
+
+      expect(user.reload.brevo_unblocked_at).to be_nil
     end
   end
 end

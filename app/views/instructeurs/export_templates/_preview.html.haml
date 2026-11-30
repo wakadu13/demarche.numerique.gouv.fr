@@ -1,11 +1,10 @@
-- dossier = procedure.dossier_for_preview(current_instructeur)
-
 #preview.export-template-preview.fr-p-2w.sticky--top
   %h2.fr-h4 Aperçu
+  = render Procedure::PreviewDossierSelectComponent.new(dossiers: preview_dossiers, selected: dossier)
   - if dossier.nil?
     %p.fr-text--sm
       Pour générer un aperçu fidèle avec tous les champs et les dates,
-      = link_to 'créez-vous un dossier', commencer_url(procedure.path), target: '_blank'
+      = link_to 'créez-vous un dossier', commencer_url(procedure.path), **new_tab_link_attributes('créez-vous un dossier')
       et acceptez-le : l’aperçu l’utilisera.
 
   - else

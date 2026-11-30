@@ -40,7 +40,7 @@ RSpec.describe DossierMailer, type: :mailer do
     let(:service) { build(:service) }
     let(:procedure) { create(:simple_procedure, service: service) }
     let(:dossier) { create(:dossier, procedure: procedure) }
-    let(:commentaire) { create(:commentaire, dossier: dossier) }
+    let(:commentaire) { create(:commentaire, dossier: dossier, instructeur: instructeurs.default) }
     subject { described_class.with(commentaire: commentaire).notify_new_answer }
 
     it 'checks email subject and body for correct inclusions, exclusions and contact informations' do
@@ -79,7 +79,7 @@ RSpec.describe DossierMailer, type: :mailer do
 
   describe '.notify_new_answer with commentaire discarded' do
     let(:dossier) { create(:dossier, procedure: procedures.individual) }
-    let(:commentaire) { create(:commentaire, dossier: dossier, discarded_at: 2.minutes.ago) }
+    let(:commentaire) { create(:commentaire, dossier: dossier, instructeur: instructeurs.default, discarded_at: 2.minutes.ago) }
 
     subject { described_class.with(commentaire: commentaire).notify_new_answer }
 
@@ -103,12 +103,62 @@ RSpec.describe DossierMailer, type: :mailer do
   describe '.notify_new_answer with dossier brouillon on a declarative procedure' do
     let(:procedure) { create(:simple_procedure, declarative_with_state: 'en_instruction') }
     let(:dossier) { create(:dossier, :brouillon, procedure:) }
-    let(:commentaire) { create(:commentaire, dossier:) }
+    let(:commentaire) { create(:commentaire, dossier:, instructeur: instructeurs.default) }
 
     subject { described_class.with(commentaire:).notify_new_answer }
 
     it 'delivers the email (bug fix  06/2026)' do
       expect(subject.perform_deliveries).to be_truthy
+    end
+  end
+
+  describe '.notify_new_dossier_depose_to_instructeur' do
+    it "renders in the locale of the instructeur's account" do
+      instructeurs.default.user.update!(locale: 'en')
+      mail = DossierMailer.notify_new_dossier_depose_to_instructeur(dossiers.en_construction, instructeurs.default.email)
+      expect(mail.body).to include('Dear Sir or Madam')
+    end
+  end
+
+  describe '.notify_new_commentaire_to_instructeur' do
+    let(:dossier) { dossiers.en_construction }
+
+    subject { described_class.notify_new_commentaire_to_instructeur(dossier, to_email) }
+
+    it 'links to the messagerie of the dossier' do
+      expect(subject.body).to include(dossier.procedure.libelle)
+      expect(subject.body).to include("Messagerie du dossier n° #{dossier.id}")
+      expect(subject.body).to include(messagerie_instructeur_dossier_url(procedure_id: dossier.procedure.id, dossier_id: dossier.id))
+    end
+  end
+
+  describe '.notify_new_avis_to_instructeur' do
+    let(:pending_avis) { avis.pending }
+
+    subject { described_class.notify_new_avis_to_instructeur(pending_avis, to_email) }
+
+    it 'links to the dossier' do
+      expect(subject.body).to include(pending_avis.dossier.procedure.libelle)
+      expect(subject.body).to include("Voir le dossier n° #{pending_avis.dossier.id}")
+      expect(subject.body).to include(instructeur_dossier_url(pending_avis.procedure, pending_avis.dossier))
+    end
+  end
+
+  describe '.notify_brouillon_not_submitted' do
+    let(:dossier) { create(:dossier, procedure: create(:simple_procedure, :with_auto_archive)) }
+
+    subject { described_class.notify_brouillon_not_submitted(dossier) }
+
+    it 'asks to submit the dossier before the deadline' do
+      expect(subject.body).to include("Le dossier n° #{dossier.id} pour la démarche")
+      expect(subject.body).to include(dossier.procedure.libelle)
+      expect(subject.body).to include("limite de dépôt des dossiers")
+      expect(subject.body).to include(dossier_url(dossier))
+    end
+
+    it 'names the submit button as it reads in English' do
+      dossier.user.update!(locale: 'en')
+      expect(subject.body).to include('‘Submit the application’')
     end
   end
 
@@ -147,6 +197,11 @@ RSpec.describe DossierMailer, type: :mailer do
       expect(subject.body).to include("n° #{dossier.id}")
       expect(subject.body).to include(dossier.procedure.libelle)
       expect(subject.body).to include(commencer_url(dossier.procedure.path))
+    end
+
+    it "renders in the recipient's locale" do
+      dossier.user.update!(locale: 'en')
+      expect(subject.subject).to eq("A draft application has been deleted")
     end
   end
 
@@ -464,7 +519,7 @@ RSpec.describe DossierMailer, type: :mailer do
 
     context 'when it is a transfer of one dossier' do
       it 'includes relevant details about the single dossier transfer offer' do
-        expect(subject.subject).to include("Vous avez une proposition de transfert en attente.")
+        expect(subject.subject).to include("Vous avez une proposition de transfert en attente")
         expect(subject.body).to include("#{user.email} vous adresse une proposition de transfert pour le dossier n° #{dossier.id} sur la démarche")
         expect(subject.body).to include(procedure.libelle.to_s)
       end
@@ -481,14 +536,14 @@ RSpec.describe DossierMailer, type: :mailer do
         dossier_transfer.update!(email: user_2.email)
       end
       it 'includes a direct URL to transfers' do
-        expect(subject.body).to include('Pour accepter ou refuser la proposition vous devez vous connecter sur')
+        expect(subject.body).to include('Pour accepter ou refuser la proposition, vous devez vous connecter sur')
         expect(subject.body).to include(transferts_url)
       end
     end
 
     context 'when the user has no account' do
       it 'includes a URL to create one' do
-        expect(subject.body).to include('Pour accepter ou refuser la proposition vous devez avoir un compte :')
+        expect(subject.body).to include('Pour accepter ou refuser la proposition, vous devez avoir un compte :')
         expect(subject.body).to include(new_user_registration_url)
       end
     end
@@ -496,7 +551,7 @@ RSpec.describe DossierMailer, type: :mailer do
     context 'when it is a transfer of multiple dossiers' do
       let!(:dossier2) { create(:dossier, user: user, transfer: dossier_transfer, procedure: procedure) }
       it 'includes a summary of multiple dossiers transfer offer' do
-        expect(subject.subject).to include("Vous avez une proposition de transfert en attente.")
+        expect(subject.subject).to include("Vous avez une proposition de transfert en attente")
         expect(subject.body).to include("#{user.email} vous adresse une proposition de transfert pour 2 dossiers.")
       end
     end
@@ -507,7 +562,7 @@ RSpec.describe DossierMailer, type: :mailer do
       end
 
       it 'includes details indicating the transfer offer is from support' do
-        expect(subject.subject).to include("Vous avez une proposition de transfert en attente.")
+        expect(subject.subject).to include("Vous avez une proposition de transfert en attente")
         expect(subject.body).to include("Le support technique vous adresse une proposition de transfert")
       end
     end

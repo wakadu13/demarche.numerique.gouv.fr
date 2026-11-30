@@ -20,7 +20,8 @@ RSpec.describe EditableChamp::ChampLabelContentComponent, type: :component do
       integer_number?: false,
       decimal_number?: false,
       textarea?: false,
-      dossier_link?: false
+      dossier_link?: false,
+      carte?: false
     )
   end
 
@@ -53,18 +54,24 @@ RSpec.describe EditableChamp::ChampLabelContentComponent, type: :component do
       end
 
       context "when champ is a date" do
-        before { allow(champ).to receive(:date?).and_return(true) }
+        before do
+          allow(champ).to receive(:date?).and_return(true)
+          allow(champ).to receive(:html_id).and_return("champ-1")
+        end
 
-        it 'returns hint with date-input-hint controller' do
-          expect(component.hints_for_champ).to eq([{ text: "Un hint test", controller: "date-input-hint" }])
+        it 'returns hint with date-input-hint controller and a stable id' do
+          expect(component.hints_for_champ).to eq([{ text: "Un hint test", controller: "date-input-hint", id: "champ-1-format-hint" }])
         end
       end
 
       context "when champ is a datetime" do
-        before { allow(champ).to receive(:datetime?).and_return(true) }
+        before do
+          allow(champ).to receive(:datetime?).and_return(true)
+          allow(champ).to receive(:html_id).and_return("champ-1")
+        end
 
-        it 'returns hint with date-input-hint controller' do
-          expect(component.hints_for_champ).to eq([{ text: "Un hint test", controller: "date-input-hint" }])
+        it 'returns hint with date-input-hint controller and a stable id' do
+          expect(component.hints_for_champ).to eq([{ text: "Un hint test", controller: "date-input-hint", id: "champ-1-format-hint" }])
         end
       end
     end
@@ -160,6 +167,20 @@ RSpec.describe EditableChamp::ChampLabelContentComponent, type: :component do
 
       it "returns no hints" do
         expect(component.hints_for_champ).to eq([])
+      end
+    end
+
+    context "when champ is a carte" do
+      before do
+        allow(champ).to receive(:visible?).and_return(true)
+        allow(champ).to receive(:formatted?).and_return(false)
+        allow(champ).to receive(:carte?).and_return(true)
+      end
+
+      it "links to the tutorial in a new tab" do
+        expect(component.hints_for_champ.map { it[:text] }).to eq([
+          'Besoin d’aide ? <a title="consulter les tutoriels video — Nouvel onglet" target="_blank" rel="noopener external" href="https://doc.demarches-simplifiees.fr/pour-aller-plus-loin/cartographie">consulter les tutoriels video</a>',
+        ])
       end
     end
 

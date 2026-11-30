@@ -124,7 +124,7 @@ class Dossiers::DossierVidePdfComponent < ApplicationComponent
   # Maps the section level to a heading below the "Formulaire" <h2>, mirroring the
   # web form (level 1 → h3), so the PDF/UA tag tree preserves the document outline.
   def header_section_heading(type_de_champ)
-    level = [type_de_champ.level_for_revision(revision) + 2, 6].min
+    level = [type_de_champ.level + 2, 6].min
     tag.public_send("h#{level}", type_de_champ.libelle)
   end
 
@@ -232,7 +232,7 @@ class Dossiers::DossierVidePdfComponent < ApplicationComponent
   end
 
   def repetition(type_de_champ)
-    children = revision.children_of(type_de_champ)
+    children = type_de_champ.flat_children
     occurrences = Array.new(REPETITION_OCCURRENCES) do
       safe_join(children.map { |child| tag.section(render_champ(child), class: champ_css_class(child)) })
     end

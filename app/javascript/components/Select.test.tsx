@@ -236,6 +236,51 @@ suite('SingleSelect with a section id equal to an item value', () => {
   });
 });
 
+suite('SingleSelect search placeholder', () => {
+  let container: HTMLDivElement;
+  let root: Root;
+
+  beforeEach(() => {
+    container = document.createElement('div');
+    document.body.appendChild(container);
+    root = createAppRoot(container);
+  });
+
+  afterEach(() => {
+    root.unmount();
+    container.remove();
+  });
+
+  const renderWith = (searchPlaceholder?: string) =>
+    root.render(
+      <SingleSelect
+        name="dossier"
+        value={null}
+        aria-label="Dossier"
+        searchPlaceholder={searchPlaceholder}
+        items={[{ label: 'N° 1', value: '1' }]}
+      />
+    );
+
+  test('defaults to a generic placeholder', async () => {
+    renderWith();
+    await userEvent.click(page.getByRole('button'));
+
+    await expect
+      .element(page.getByRole('searchbox'))
+      .toHaveAttribute('placeholder', 'Rechercher');
+  });
+
+  test('uses the given placeholder', async () => {
+    renderWith('Filtrer par numéro ou nom');
+    await userEvent.click(page.getByRole('button'));
+
+    await expect
+      .element(page.getByRole('searchbox'))
+      .toHaveAttribute('placeholder', 'Filtrer par numéro ou nom');
+  });
+});
+
 suite('SingleSelect search', () => {
   let container: HTMLDivElement;
   let root: Root;
@@ -290,6 +335,104 @@ suite('SingleSelect search', () => {
     await expect
       .element(page.getByRole('option', { name: 'Ecoles' }))
       .toBeVisible();
+  });
+});
+
+suite('MultipleSelect announcements', () => {
+  let container: HTMLDivElement;
+  let root: Root;
+  const platform = Object.getOwnPropertyDescriptor(navigator, 'platform');
+
+  function onPlatform(value: string) {
+    Object.defineProperty(navigator, 'platform', {
+      value,
+      configurable: true
+    });
+  }
+
+  function liveRegion() {
+    return document.querySelector('[data-live-announcer]');
+  }
+
+  beforeEach(() => {
+    container = document.createElement('div');
+    document.body.appendChild(container);
+    root = createAppRoot(container);
+    root.render(
+      <MultipleSelect
+        name="menu[]"
+        value={['entree']}
+        aria-label="Menu"
+        items={[
+          { label: 'Entrée', value: 'entree' },
+          { label: 'Plat', value: 'plat' }
+        ]}
+      />
+    );
+  });
+
+  afterEach(() => {
+    root.unmount();
+    container.remove();
+    liveRegion()?.replaceChildren();
+    if (platform) {
+      Object.defineProperty(navigator, 'platform', platform);
+    } else {
+      Reflect.deleteProperty(navigator, 'platform');
+    }
+  });
+
+  function lastAnnouncement() {
+    return liveRegion()?.lastElementChild?.textContent;
+  }
+
+  test('announces the focused option and its state on Apple devices', async () => {
+    onPlatform('MacIntel');
+    await userEvent.click(page.getByRole('button', { name: /Menu/ }));
+    await expect.poll(lastAnnouncement).toBe('Entrée, sélectionné');
+
+    await userEvent.keyboard('{ArrowDown}');
+    await expect.poll(lastAnnouncement).toBe('Plat');
+
+    await userEvent.keyboard('{Enter}');
+    await expect.poll(lastAnnouncement).toBe('Plat, sélectionné');
+  });
+
+  test('keeps the live region reachable while the popover is open', async () => {
+    onPlatform('MacIntel');
+    await userEvent.click(page.getByRole('button', { name: /Menu/ }));
+
+    await expect.poll(lastAnnouncement).toBe('Entrée, sélectionné');
+    expect(liveRegion()?.closest('[aria-hidden="true"], [inert]')).toBeNull();
+  });
+
+  test('stays silent elsewhere, where screen readers follow the option', async () => {
+    onPlatform('Win32');
+    await userEvent.click(page.getByRole('button', { name: /Menu/ }));
+    await expect
+      .element(page.getByRole('option', { name: 'Entrée' }))
+      .toHaveAttribute('data-focused');
+    await userEvent.keyboard('{ArrowDown}');
+
+    await expect
+      .element(page.getByRole('option', { name: 'Plat' }))
+      .toHaveAttribute('data-focused');
+    expect(liveRegion()?.textContent ?? '').toBe('');
+  });
+
+  test('exposes the state of the options as checked, not selected', async () => {
+    await userEvent.click(page.getByRole('button', { name: /Menu/ }));
+    const entree = page.getByRole('option', { name: 'Entrée' });
+    const plat = page.getByRole('option', { name: 'Plat' });
+
+    await expect.element(entree).toHaveAttribute('aria-checked', 'true');
+    await expect.element(plat).toHaveAttribute('aria-checked', 'false');
+    await expect.element(entree).not.toHaveAttribute('aria-selected');
+    await expect.element(plat).not.toHaveAttribute('aria-selected');
+
+    await userEvent.click(plat);
+
+    await expect.element(plat).toHaveAttribute('aria-checked', 'true');
   });
 });
 

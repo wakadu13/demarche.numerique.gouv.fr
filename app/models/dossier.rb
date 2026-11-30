@@ -283,7 +283,9 @@ class Dossier < ApplicationRecord
   }
   scope :visible_by_user_or_administration, -> { visible_by_user.or(visible_by_administration) }
   scope :hidden_for_administration, -> {
-    state_not_brouillon.hidden_by_administration.or(state_en_construction.hidden_by_user)
+    state_not_brouillon.hidden_by_administration
+      .or(state_not_brouillon.hidden_by_expired)
+      .or(state_en_construction.hidden_by_user)
   }
   scope :for_procedure_preview, -> { where(for_procedure_preview: true) }
   scope :for_groupe_instructeur, -> (groupe_instructeurs) { where(groupe_instructeur: groupe_instructeurs) }
@@ -294,7 +296,8 @@ class Dossier < ApplicationRecord
   scope :created_since,                  -> (since) { where(dossiers: { depose_at: since.. }) }
   scope :hidden_by_user_since,           -> (since) { where('dossiers.hidden_by_user_at IS NOT NULL AND dossiers.hidden_by_user_at >= ?', since) }
   scope :hidden_by_administration_since, -> (since) { where('dossiers.hidden_by_administration_at IS NOT NULL AND dossiers.hidden_by_administration_at >= ?', since) }
-  scope :hidden_since,                   -> (since) { hidden_by_user_since(since).or(hidden_by_administration_since(since)) }
+  scope :hidden_by_expired_since,        -> (since) { where(dossiers: { hidden_by_expired_at: since.. }) }
+  scope :hidden_since,                   -> (since) { hidden_by_user_since(since).or(hidden_by_administration_since(since)).or(hidden_by_expired_since(since)) }
 
   scope :with_type_de_champ, -> (stable_id) { joins(:champ_data).where(champs: { stream: MAIN_STREAM, stable_id: }) }
   scope :without_type_de_champ, -> (stable_id) { where.not(id: with_type_de_champ(stable_id).select(:id)) }
@@ -401,7 +404,7 @@ class Dossier < ApplicationRecord
       .where.not(user: users_who_submitted)
   end
 
-  scope :with_revision, -> { includes(revision: :revision_type_de_champs) }
+  scope :with_revision, -> { includes(:revision) }
   scope :for_api_v2, -> {
     with_revision
       .includes(:attestation_acceptation_template, :attestation_refus_template, :etablissement, :demandeur_siret, :individual, :traitement, procedure: [:administrateurs], user: [:france_connect_informations])
@@ -449,14 +452,6 @@ class Dossier < ApplicationRecord
 
   scope :not_having_batch_operation, -> { where(batch_operation_id: nil) }
 
-  def with_revision
-    ::ActiveRecord::Associations::Preloader.new(
-      records: [self],
-      associations: { revision: :revision_type_de_champs }
-    ).call
-    self
-  end
-
   def with_champs(blob: false)
     DossierPreloader.load_one(self, pj_template: blob)
   end
@@ -475,9 +470,11 @@ class Dossier < ApplicationRecord
   # A brouillon may transiently be for_tiers without mandataire identity: the
   # persona choice is persisted as soon as it is made on the identity step,
   # before the names are submitted. Deposit still enforces presence (the state
-  # is already en_construction when the transition saves).
+  # is already en_construction when the transition saves), and so does the
+  # identity step submission (:identite context).
   validates :mandataire_first_name, presence: true, if: -> { for_tiers? && !brouillon? }
   validates :mandataire_last_name, presence: true, if: -> { for_tiers? && !brouillon? }
+  validates :mandataire_first_name, :mandataire_last_name, presence: true, on: :identite, if: -> { for_tiers? && brouillon? }
   validates :for_tiers, inclusion: { in: [true, false] }, if: -> { revision&.procedure&.for_individual? }
   # A BatchOperation validates up to 500 dossiers at once, and reading the
   # attachment of each costs a query. The guard also keeps this out of
@@ -589,6 +586,15 @@ class Dossier < ApplicationRecord
     procedure.publiee? && procedure.feature_enabled?(:blocking_pending_correction) && pending_correction?
   end
 
+  # An unverified siret (API Entreprise down) counts as complete.
+  def identity_complete?
+    if procedure.for_individual?
+      individual&.valid?(:update) && (!for_tiers? || (mandataire_first_name? && mandataire_last_name?))
+    else
+      siret.present?
+    end
+  end
+
   def can_passer_en_construction?
     return true if !revision.ineligibilite_enabled || !revision.ineligibilite_rules
 
@@ -622,6 +628,46 @@ class Dossier < ApplicationRecord
   def can_repasser_en_instruction?
     termine? && !user_deleted?
   end
+
+  # The one check of usager access under a procedure that requires FranceConnect+. The dossier
+  # opens to its owner's FranceConnect+ identity only, not to another identity linked to the
+  # same account; an invite needs a FranceConnect+ session of their own. The administrateur's
+  # preview is no usager's dossier.
+  def france_connect_plus_missing?(user_session)
+    return false if !france_connect_plus_guarded?
+    return true if !user_session&.via_france_connect_plus?
+    return false if user_session.sessionable_id != user_id
+
+    france_connect_plus_sub.present? && france_connect_plus_sub != user_session.france_connect_sub
+  end
+
+  # A dossier with no identity yet -- just created, transferred, or from before the procedure
+  # required FranceConnect+ -- takes the one of its owner's first FranceConnect+ session to open it
+  def bind_france_connect_plus!(user_session)
+    return if france_connect_plus_sub.present? || !france_connect_plus_guarded?
+    return if !user_session&.via_france_connect_plus? || user_session.sessionable_id != user_id
+    return if user_session.france_connect_sub.nil?
+
+    Dossier.where(id:, france_connect_plus_sub: nil).update_all(france_connect_plus_sub: user_session.france_connect_sub)
+  end
+
+  def france_connect_plus_guarded?
+    !for_procedure_preview? && procedure.france_connect_plus_guarded?
+  end
+
+  scope :unreachable_from_session, -> (user_session) do
+    guarded = where(for_procedure_preview: false)
+      .joins(:procedure).where(procedures: { france_connect_plus_required: true })
+      .where.not(procedures: { aasm_state: :brouillon })
+    next guarded if !user_session&.via_france_connect_plus?
+
+    guarded
+      .where(user_id: user_session.sessionable_id)
+      .where.not(france_connect_plus_sub: nil)
+      .where.not(france_connect_plus_sub: user_session.france_connect_sub)
+  end
+
+  scope :reachable_from_session, -> (user_session) { where.not(id: unreachable_from_session(user_session).select(:id)) }
 
   def can_be_updated_by_user?
     brouillon? || en_construction?

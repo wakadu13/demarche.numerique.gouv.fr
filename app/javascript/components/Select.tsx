@@ -18,9 +18,18 @@ import {
 } from 'react-aria-components';
 import type {
   SelectProps as AriaSelectProps,
-  AutocompleteProps
+  AutocompleteProps,
+  ListBoxItemProps
 } from 'react-aria-components';
-import { useState, useMemo, useRef, useCallback, useId, type Key } from 'react';
+import {
+  useState,
+  useMemo,
+  useRef,
+  useCallback,
+  useId,
+  useEffect,
+  type Key
+} from 'react';
 import { flushSync } from 'react-dom';
 import * as s from 'superstruct';
 import { Plural, useLingui } from '@lingui/react/macro';
@@ -40,6 +49,7 @@ import {
 } from './react-aria/props';
 import { TagGroup } from './react-aria/components/TagGroup';
 import { dataAttributes } from './react-aria/hooks';
+import { announce, isAppleDevice } from './react-aria/announce';
 
 type SelectionMode = 'single' | 'multiple';
 type SelectProps<M extends SelectionMode = 'single'> = AriaSelectProps<
@@ -56,10 +66,14 @@ type SelectProps<M extends SelectionMode = 'single'> = AriaSelectProps<
   ariaLabelledbyPrefix?: string;
   alwaysShowKey?: string;
   emptyHint?: string;
+  searchPlaceholder?: string;
   selectedLabels?: { one: string; other: string };
   data?: Record<string, string>;
 };
 type AutocompleteFilter = NonNullable<AutocompleteProps<Item>['filter']>;
+type OptionElementProps = Parameters<
+  NonNullable<ListBoxItemProps['render']>
+>[0];
 
 function Select<M extends SelectionMode = 'single'>({
   items,
@@ -71,6 +85,7 @@ function Select<M extends SelectionMode = 'single'>({
   ariaLabelledbyPrefix,
   alwaysShowKey,
   emptyHint,
+  searchPlaceholder,
   selectedLabels,
   id: _id, // discarded so that AriaSelect does not put it on a hidden <select>
   ...props
@@ -137,7 +152,7 @@ function Select<M extends SelectionMode = 'single'>({
             autoFocus
             aria-label={labelId ? undefined : t`Rechercher dans la liste`}
             aria-labelledby={labelId}
-            placeholder={t`Rechercher`}
+            placeholder={searchPlaceholder ?? t`Rechercher`}
             style={{ margin: 4 }}
           />
           <Virtualizer layout={ListLayout}>
@@ -177,14 +192,55 @@ function Select<M extends SelectionMode = 'single'>({
 function selectOption(item: Item) {
   const label = item.mandatory ? `${item.label} *` : item.label;
   return (
-    <SelectItem id={item.value} textValue={label}>
-      <DropdownItemContent
-        icon={item.icon}
-        label={label}
-        description={item.description}
-      />
+    <SelectItem id={item.value} textValue={label} render={checkedOption}>
+      {({ isFocused, isSelected }) => (
+        <>
+          <FocusedOptionAnnouncement
+            isFocused={isFocused}
+            isSelected={isSelected}
+            label={label}
+          />
+          <DropdownItemContent
+            icon={item.icon}
+            label={label}
+            description={item.description}
+          />
+        </>
+      )}
     </SelectItem>
   );
+}
+
+// NVDA does not announce aria-selected on an option (nvaccess/nvda#17639)
+function checkedOption(props: OptionElementProps) {
+  if ('href' in props) {
+    return <a {...props} />;
+  }
+  const { 'aria-selected': selected, ...optionProps } = props;
+  return <div {...optionProps} aria-checked={selected} />;
+}
+
+// The search field keeps the focus and points at the option with
+// aria-activedescendant, which VoiceOver does not follow. react-aria works
+// around it in ComboBox with a live region, but not in Autocomplete
+// (adobe/react-spectrum#10326).
+function FocusedOptionAnnouncement({
+  isFocused,
+  isSelected,
+  label
+}: {
+  isFocused: boolean;
+  isSelected: boolean;
+  label: string;
+}) {
+  const { t } = useLingui();
+  const message = isSelected ? t`${label}, sélectionné` : label;
+  useEffect(() => {
+    if (isFocused && isAppleDevice()) {
+      announce(message);
+    }
+  }, [isFocused, message]);
+  return null;
 }
 
 function hasAccents(text: string) {

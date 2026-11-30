@@ -186,32 +186,57 @@ describe 'As an administrateur, I want to manage the procedure’s attestation',
 
     context "tag in error" do
       before do
-        tdc = procedure.active_revision.add_type_de_champ(type_champ: :integer_number, libelle: 'age')
+        # published, then removed: only a past revision holds it
+        tdc = procedure.draft_revision.add_type_de_champ(type_champ: :integer_number, libelle: 'age')
+        procedure.publish_revision!(procedure.administrateurs.first)
+        procedure.draft_revision.remove_type_de_champ(tdc.stable_id)
         procedure.publish_revision!(procedure.administrateurs.first)
 
         attestation = procedure.attestation_templates.build(version: 2, json_body: AttestationTemplate::TIPTAP_BODY_DEFAULT, label_logo: "test", kind: "acceptation")
         attestation.json_body["content"] << { type: :mention, attrs: { id: "tdc#{tdc.stable_id}", label: tdc.libelle } }
         attestation.save!
-
-        procedure.draft_revision.remove_type_de_champ(tdc)
       end
 
       scenario do
         visit edit_admin_procedure_attestation_template_v2_path(procedure, attestation_kind: :acceptation)
-        expect(page).to have_content("Le champ « Contenu de l’attestation » contient la balise \"age\"")
+        expect(page).to have_content("Le champ « Contenu de l’attestation » contient la balise « age »")
 
         click_on "date de décision"
 
         expect(page).to have_content("Attestation en erreur")
-        expect(page).to have_content("Le champ « Contenu de l’attestation » contient la balise \"age\"")
+        expect(page).to have_content("Le champ « Contenu de l’attestation » contient la balise « age »")
 
         page.execute_script("document.getElementById('attestation_template_tiptap_body').type = 'text'")
         fill_in "attestation_template[tiptap_body]", with: AttestationTemplate::TIPTAP_BODY_DEFAULT.to_json
 
         expect(page).to have_content("Attestation enregistrée")
         expect(page).not_to have_content("Attestation en erreur")
-        expect(page).not_to have_content("Le champ « Contenu de l’attestation » contient la balise \"age\"")
+        expect(page).not_to have_content("Le champ « Contenu de l’attestation » contient la balise « age »")
       end
+    end
+  end
+
+  context 'Preview dossier picker' do
+    let(:procedure) { procedures.individual }
+
+    scenario 'the preview and the full-size link follow the chosen dossier, across autosaves' do
+      preselected, *, other = procedure.attestation_templates.build(kind: :acceptation).preview_dossiers.values.flatten
+      # NFKC turns the state labels' non-breaking spaces into the plain ones Capybara reads
+      label = -> (dossier) { "N° #{dossier.id} – Jeanne DUPONT – #{Dossier.human_attribute_name("state.#{dossier.state}").upcase}".unicode_normalize(:nfkc) }
+
+      visit edit_admin_procedure_attestation_template_v2_path(procedure, attestation_kind: :acceptation)
+
+      expect(page).to have_button(label.(preselected))
+      expect(page).to have_css("iframe.attestation-preview[src*='dossier_id=#{preselected.id}']")
+
+      select_react_option(label.(other), from: "Dossier utilisé pour l’aperçu")
+
+      expect(page).to have_css("iframe.attestation-preview[src*='dossier_id=#{other.id}']")
+      expect(page).to have_link("Prévisualiser en taille réelle", href: /dossier_id=#{other.id}/)
+
+      fill_in "Intitulé de votre institution", with: "Ministère des specs"
+      expect(page).to have_content("Attestation enregistrée")
+      expect(page).to have_css("iframe.attestation-preview[src*='dossier_id=#{other.id}']")
     end
   end
 end

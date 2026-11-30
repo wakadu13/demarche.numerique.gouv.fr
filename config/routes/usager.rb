@@ -45,6 +45,7 @@ scope module: 'users', defaults: { nav_bar_profile: :user } do
     get '/:path/sign_in', action: 'sign_in', as: :sign_in
     get '/:path/sign_up', action: 'sign_up', as: :sign_up
     get '/:path/france_connect', action: 'france_connect', as: :france_connect
+    get '/:path/france_connect_plus', action: 'france_connect_plus', as: :france_connect_plus
     get '/:path/pro_connect', action: 'pro_connect', as: :pro_connect
   end
 
@@ -75,6 +76,7 @@ scope module: 'users', defaults: { nav_bar_profile: :user } do
       post 'commentaire' => 'dossiers#create_commentaire'
       patch 'restore', to: 'dossiers#restore'
       get 'attestation'
+      get 'justificatif_motivation'
       get 'transferer', to: 'dossiers#transferer'
       post 'transferer', to: 'transfers#create', as: :transfer
       get 'attestation_depot', format: :pdf
@@ -104,6 +106,8 @@ scope module: 'users', defaults: { nav_bar_profile: :user } do
   post 'accept_merge' => 'profil#accept_merge'
   post 'refuse_merge' => 'profil#refuse_merge'
   delete 'france_connect_information' => 'profil#destroy_fci'
+  delete 'profil/sessions/:id', to: 'profil#revoke_session', as: :revoke_session
+  delete 'profil/sessions', to: 'profil#revoke_other_sessions', as: :revoke_other_sessions
   patch 'preferred_domain', to: 'profil#preferred_domain'
   get 'fermeture/:path', to: 'commencer#closing_details', as: :closing_details
   get 'introuvable/:path', to: 'commencer#not_found', as: :not_found

@@ -115,7 +115,6 @@ describe TypeDeChampTree do
       end
     end
 
-    # TreeableConcern#to_tree nests this h3 in the h2 of the FIRST h1
     context 'with a level skipped after an earlier section of that level was closed' do
       let(:public_type_de_champs) do
         [
@@ -183,7 +182,7 @@ describe TypeDeChampTree do
     context 'with a stable id held twice' do
       let(:public_type_de_champs) { [{ libelle: 'a' }, { type: :repetition, libelle: 'r', children: [{ libelle: 'r1' }, { libelle: 'r2' }] }, { libelle: 'b' }] }
       let(:repetition_coordinate) { revision.revision_type_de_champs.find(&:repetition?) }
-      let(:r1) { revision.children_of(repetition_coordinate.type_de_champ).first }
+      let(:r1) { revision.type_de_champ(repetition_coordinate.type_de_champ.stable_id).flat_children.first }
 
       def copy_of(type_de_champ, libelle: type_de_champ.libelle)
         create(:type_de_champ_text, no_coordinate: true, libelle:).tap { it.update_columns(stable_id: type_de_champ.stable_id) }
@@ -214,7 +213,7 @@ describe TypeDeChampTree do
         before { lay(edited, position: 0, parent: repetition_coordinate) }
 
         it 'keeps the latest type de champ' do
-          expect(tree.public_children.second.children.map(&:type_de_champ_id)).to eq([edited.id, revision.children_of(repetition_coordinate.type_de_champ).last.id])
+          expect(tree.public_children.second.children.map(&:type_de_champ_id)).to eq([edited.id, revision.type_de_champ(repetition_coordinate.type_de_champ.stable_id).flat_children.last.id])
         end
       end
 
@@ -267,6 +266,125 @@ describe TypeDeChampTree do
       revision.reload
 
       expect(TypeDeChamp.where(id: tree.type_de_champ_ids).pluck(:libelle)).to match_array(['a', 'h1', 'r', 'b', 'c'])
+    end
+  end
+
+  describe '.root_stable_ids' do
+    let(:public_type_de_champs) do
+      [
+        { type: :header_section, level: 1, libelle: 'h1' },
+        { type: :repetition, libelle: 'r', children: [{ type: :header_section, level: 1, libelle: 'rh1' }, { libelle: 'r1' }] },
+        { libelle: 'a' },
+      ]
+    end
+    let(:private_type_de_champs) { [{ libelle: 'b' }] }
+
+    it 'gives the stable ids outside any repetition, the repetitions among them, once each' do
+      libelles = revision.type_de_champs.to_h { [it.stable_id, it.libelle] }
+
+      expect(described_class.root_stable_ids([tree, tree]).map { libelles.fetch(it) }).to eq(['h1', 'r', 'a', 'b'])
+    end
+
+    it 'is empty without any tree' do
+      expect(described_class.root_stable_ids([])).to eq([])
+    end
+  end
+
+  describe '#nodes_with_ancestors' do
+    let(:public_type_de_champs) do
+      [
+        { type: :header_section, level: 1, libelle: 'h1' },
+        { type: :repetition, libelle: 'r', children: [{ type: :header_section, level: 1, libelle: 'rh1' }, { libelle: 'r1' }] },
+        { libelle: 'a' },
+      ]
+    end
+    let(:private_type_de_champs) { [{ libelle: 'b' }] }
+
+    def libelles(nodes_with_ancestors)
+      libelles = revision.type_de_champs.to_h { [it.stable_id, it.libelle] }
+      nodes_with_ancestors.map { |node, ancestors| [libelles.fetch(node.stable_id), ancestors.map { libelles.fetch(it.stable_id) }] }
+    end
+
+    it 'gives every node in document order with its ancestors, the outermost first' do
+      expect(libelles(tree.nodes_with_ancestors)).to eq([
+        ['h1', []], ['r', ['h1']], ['rh1', ['h1', 'r']], ['r1', ['h1', 'r', 'rh1']], ['a', ['h1']], ['b', []],
+      ])
+    end
+
+    it 'gives the public nodes alone, or the private ones' do
+      expect(libelles(tree.public_nodes_with_ancestors).map(&:first)).to eq(['h1', 'r', 'rh1', 'r1', 'a'])
+      expect(libelles(tree.private_nodes_with_ancestors).map(&:first)).to eq(['b'])
+    end
+  end
+
+  describe '#to_coordinates' do
+    let(:public_type_de_champs) do
+      [
+        { type: :header_section, level: 1, libelle: 'h1' },
+        { type: :header_section, level: 3, libelle: 'h3' },
+        { libelle: 'a' },
+        {
+          type: :repetition, libelle: 'r', children: [
+            { type: :header_section, level: 1, libelle: 'rh1' },
+            { libelle: 'r1' },
+            { type: :header_section, level: 2, libelle: 'rh1.1' },
+            { libelle: 'r2' },
+          ],
+        },
+        { type: :header_section, level: 2, libelle: 'h2' },
+        { libelle: 'b' },
+      ]
+    end
+    let(:private_type_de_champs) { [{ type: :header_section, level: 1, libelle: 'ph1' }, { libelle: 'c' }] }
+    let(:type_de_champs_by_id) { TypeDeChamp.where(id: tree.type_de_champ_ids).index_by(&:id) }
+    let(:coordinates) { tree.to_coordinates(type_de_champs_by_id) }
+
+    it 'lays a header section before what it holds, and the content of a repetition under it' do
+      expect(coordinates.map { [it.libelle, it.position, it.parent&.libelle] }).to eq([
+        ['h1', 0, nil], ['h3', 1, nil], ['a', 2, nil], ['r', 3, nil],
+        ['rh1', 0, 'r'], ['r1', 1, 'r'], ['rh1.1', 2, 'r'], ['r2', 3, 'r'],
+        ['h2', 4, nil], ['b', 5, nil],
+        ['ph1', 0, nil], ['c', 1, nil],
+      ])
+    end
+
+    it 'gives the tree back, not saved' do
+      expect(coordinates).to all(be_new_record)
+      expect(described_class.from_coordinates(coordinates)).to eq(tree)
+    end
+
+    it 'gives the tree back once saved on another revision' do
+      other_revision = procedure.revisions.create!
+      coordinates.each { it.update!(revision: other_revision) }
+
+      expect(described_class.from_coordinates(other_revision.revision_type_de_champs.reload)).to eq(tree)
+    end
+
+    it 'is empty for an empty tree' do
+      expect(described_class.new.to_coordinates({})).to eq([])
+    end
+
+    it 'fails on a type de champ it is not given' do
+      expect { tree.to_coordinates({}) }.to raise_error(KeyError)
+    end
+  end
+
+  describe '#with_type_de_champ_ids' do
+    let(:public_type_de_champs) { [{ type: :header_section, level: 1, libelle: 'h1' }, { type: :repetition, libelle: 'r', children: [{ libelle: 'r1' }] }] }
+    let(:private_type_de_champs) { [{ libelle: 'c' }] }
+    let(:ids) { tree.type_de_champ_ids.index_with { it + 1000 } }
+
+    it 'lays out the types de champ given as the tree does the ones they stand in for' do
+      other_tree = tree.with_type_de_champ_ids(ids)
+
+      expect(other_tree.type_de_champ_ids).to eq(tree.type_de_champ_ids.map { it + 1000 })
+      expect(other_tree.nodes.map(&:stable_id)).to eq(tree.nodes.map(&:stable_id))
+      expect(layout(other_tree.public_children)).to eq([{ 'h1' => [{ 'r' => ['r1'] }] }])
+      expect(layout(other_tree.private_children)).to eq(['c'])
+    end
+
+    it 'fails on a type de champ nothing stands in for' do
+      expect { tree.with_type_de_champ_ids({}) }.to raise_error(KeyError)
     end
   end
 

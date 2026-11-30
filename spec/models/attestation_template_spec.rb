@@ -1,6 +1,16 @@
 # frozen_string_literal: true
 
 describe AttestationTemplate, type: :model do
+  describe '#preview_dossiers' do
+    let(:procedure) { procedures.individual }
+    let(:states) { -> (kind) { procedure.attestation_templates.build(kind:).preview_dossiers.transform_values { it.map(&:state) } } }
+
+    it 'offers the states an attestation of that kind can be issued from' do
+      expect(states.(:acceptation)).to eq(current: ['accepte', 'en_instruction', 'en_construction'])
+      expect(states.(:refus)).to eq(current: ['refuse', 'en_instruction', 'en_construction'])
+    end
+  end
+
   describe 'validates footer length' do
     let(:attestation_template) { build(:attestation_template, footer: footer) }
 

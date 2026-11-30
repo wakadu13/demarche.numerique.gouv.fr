@@ -3,20 +3,23 @@
 module DossierExportConcern
   extend ActiveSupport::Concern
 
-  def spreadsheet_columns_csv(type_de_champs:, export_template: nil)
-    spreadsheet_columns(with_etablissement: true, type_de_champs:, export_template:, format: :csv)
+  def spreadsheet_columns_csv(type_de_champs:, export_template: nil, inline_repetitions: {})
+    spreadsheet_columns(with_etablissement: true, type_de_champs:, export_template:, format: :csv, inline_repetitions:)
   end
 
-  def spreadsheet_columns_xlsx(type_de_champs:, export_template: nil)
-    spreadsheet_columns(type_de_champs:, export_template:, format: :xlsx)
+  def spreadsheet_columns_xlsx(type_de_champs:, export_template: nil, inline_repetitions: {})
+    spreadsheet_columns(type_de_champs:, export_template:, format: :xlsx, inline_repetitions:)
   end
 
-  def spreadsheet_columns_ods(type_de_champs:, export_template: nil)
-    spreadsheet_columns(type_de_champs:, export_template:, format: :ods)
+  def spreadsheet_columns_ods(type_de_champs:, export_template: nil, inline_repetitions: {})
+    spreadsheet_columns(type_de_champs:, export_template:, format: :ods, inline_repetitions:)
   end
 
-  def champ_values_for_export(type_de_champs, row_id: nil, export_template: nil, format:)
+  def champ_values_for_export(type_de_champs, row_id: nil, export_template: nil, format:, inline_repetitions: {})
     type_de_champs.flat_map do |type_de_champ|
+      inline_repetition = inline_repetitions[type_de_champ.stable_id]
+      next inline_repetition_values_for_export(type_de_champ, inline_repetition, format:) if inline_repetition
+
       champ = filled_champ(type_de_champ, row_id:, with_discarded: true)
       if export_template.present?
         export_template
@@ -30,12 +33,27 @@ module DossierExportConcern
     end
   end
 
-  def spreadsheet_columns(type_de_champs:, with_etablissement: false, export_template: nil, format: nil)
+  def spreadsheet_columns(type_de_champs:, with_etablissement: false, export_template: nil, format: nil, inline_repetitions: {})
     Sentry.set_tags(dossier: id)
-    dossier_values_for_export(with_etablissement:, export_template:, format:) + champ_values_for_export(type_de_champs, export_template:, format:)
+    dossier_values_for_export(with_etablissement:, export_template:, format:) + champ_values_for_export(type_de_champs, export_template:, format:, inline_repetitions:)
   end
 
   private
+
+  def inline_repetition_values_for_export(type_de_champ, inline_repetition, format:)
+    row_ids = project_rows(type_de_champ).map(&:row_id)
+
+    (1..inline_repetition.max_rows).flat_map do |index|
+      row_id = row_ids[index - 1]
+      inline_repetition.columns_by_child.flat_map do |child, exported_columns|
+        champ = row_id ? filled_champ(child, row_id:, with_discarded: true) : nil
+        exported_columns.map do |exported_column|
+          libelle, value, type = exported_column.libelle_with_value(champ, format:)
+          ["#{libelle} [#{index}]", value, type]
+        end
+      end
+    end
+  end
 
   def dossier_values_for_export(with_etablissement: false, export_template: nil, format:)
     if export_template.present?

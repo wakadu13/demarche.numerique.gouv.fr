@@ -25,6 +25,7 @@ fr:
         estimated_duration_visible: Afficher le temps de remplissage estimé
         estimated_processing_duration_visible: Afficher le délai de traitement estimé
         for_tiers_enabled: Activer le dépot par un tiers
+        france_connect_plus_required: Exiger FranceConnect+ des usagers
         hide_instructeurs_email: Masquer l’adresse électronique des instructeurs
         id: Id
         libelle: Titre de la démarche
@@ -91,16 +92,20 @@ fr:
       models:
         procedure:
           attributes:
+            france_connect_plus_required:
+              present: "n’est pas compatible avec une démarche réservée aux utilisateurs ProConnect"
             api_particulier_token:
               invalid: 'n’est pas valide (format attendu : v3)'
               expired: 'a expiré le %{date}'
+            draft_type_de_champs:
+              condition_cycle: "Les conditions d’affichage de ces champs forment une boucle : %{libelles}. Retirez l’une de ces conditions pour pouvoir publier."
             public_draft_type_de_champs:
               format: 'Le champ %{message}'
               invalid_condition: "a une logique conditionnelle invalide"
               empty_repetition: 'doit comporter au moins un champ répétable'
               empty_drop_down: 'doit comporter au moins un choix sélectionnable'
               empty_csv: 'doit comporter au moins un fichier csv'
-              missing_primary_option: 'doit commencer par une entrée de menu primaire de la forme « --texte-- »'
+              missing_primary_option: 'doit commencer par une entrée de menu primaire de la forme « --texte-- »'
               inconsistent_header_section: "%{custom_message}"
               missing_libelle:  "Le libellé du champ en position %{position} doit être rempli"
               missing_libelle_in_repetition: "Le libellé du champ en position %{position}, dans le bloc répétable en position %{parent_position}, doit être rempli"
@@ -113,7 +118,7 @@ fr:
               empty_repetition: 'doit comporter au moins un champ répétable'
               empty_drop_down: 'doit comporter au moins un choix sélectionnable'
               empty_csv: 'doit comporter au moins un fichier csv'
-              missing_primary_option: 'doit commencer par une entrée de menu primaire de la forme « --texte-- »'
+              missing_primary_option: 'doit commencer par une entrée de menu primaire de la forme « --texte-- »'
               inconsistent_header_section: "%{custom_message}"
               missing_libelle:  "Le libellé du champ en position %{position} doit être rempli"
               missing_libelle_in_repetition: "Le libellé du champ en position %{position}, dans le bloc répétable en position %{parent_position}, doit être rempli"

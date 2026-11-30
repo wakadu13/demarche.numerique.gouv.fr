@@ -20,7 +20,7 @@ fr:
           avis_externe: Être informé lorsqu’un avis externe a été rendu sur le dossier
           attente_correction: Être informé lorsqu’une demande de correction a été envoyée à l’usager
           attente_avis: Être informé lorsqu’un avis externe a été demandé sur le dossier
-          attente_reponse: Être informé lorsqu’un message a été envoyé à l’usager avec l’option "en attente de réponse"
+          attente_reponse: Être informé lorsqu’un message a été envoyé à l’usager avec l’option « en attente de réponse »
         label:
           positive: Oui
           negative: Non
@@ -53,10 +53,10 @@ fr:
           notice: Cet email vous informe qu’un ou plusieurs dossiers ont atteint leur délai maximal de conservation et ont été mis à la corbeille. Il est envoyé 14 jours avant la suppression définitive d’un dossier. Nous vous recommandons dans l’intervalle de télécharger ces dossiers ou d’étendre leur durée de conservation.
         instant_email_dossier_deletion:
           title: Recevoir un email m’informant qu’un usager a supprimé son dossier
-          notice: Cet email vous informe qu’un dossier « en construction » que vous suiviez a été supprimé à la demande de l’usager. Vous n’y aurez donc plus accès.
+          notice: Cet email vous informe qu’un dossier « en construction » que vous suiviez a été supprimé à la demande de l’usager. Vous n’y aurez donc plus accès.
         info_notice:
           title: Important
-          desc_followed_dossiers_html: Vous devez impérativement <strong>suivre</strong> le dossier (en cliquant sur le bouton « Suivre ») pour recevoir cette notification par email.
+          desc_followed_dossiers_html: Vous devez impérativement <strong>suivre</strong> le dossier (en cliquant sur le bouton « Suivre ») pour recevoir cette notification par email.
         warning_notice:
           title: Attention
           desc_expiration: Lorsque cette option est désactivée, vous ne recevez plus aucune alerte concernant l’expiration des dossiers avant leur mise à la corbeille automatique.

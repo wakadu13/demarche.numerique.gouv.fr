@@ -16,6 +16,7 @@ class ProcedureExportService::CsvExport
     @procedure = procedure
     @dossiers = dossiers
     @export_template = export_template
+    @inline_repetitions = ProcedureExportService::InlineRepetitionsBuilder.new(procedure:, dossiers:, export_template:)
   end
 
   def write_to(io)
@@ -26,7 +27,7 @@ class ProcedureExportService::CsvExport
       .new(@dossiers.ordered_for_export)
       .in_batches(includes: DossierPreloader::SHEET_EXPORT_INCLUDES) do |batch|
       batch.each do |dossier|
-        columns = dossier.spreadsheet_columns_csv(type_de_champs:, export_template: @export_template)
+        columns = dossier.spreadsheet_columns_csv(type_de_champs:, export_template: @export_template, inline_repetitions: @inline_repetitions.to_h)
 
         unless headers_written
           csv << columns.map(&:first)
@@ -48,5 +49,7 @@ class ProcedureExportService::CsvExport
     end
   end
 
-  def type_de_champs = @type_de_champs ||= @procedure.type_de_champs_for_procedure_export.to_a
+  def type_de_champs
+    @type_de_champs ||= @procedure.type_de_champs_for_procedure_export(with_repetitions: @inline_repetitions.enabled?)
+  end
 end

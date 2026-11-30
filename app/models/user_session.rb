@@ -1,17 +1,27 @@
 # frozen_string_literal: true
 
 class UserSession < ApplicationRecord
-  REVOCATION_REASONS = %w[sign_out logout_device logout_all support new_session password_change inactivity].freeze
+  REVOCATION_REASONS = %w[sign_out logout_device logout_all support new_session password_change inactivity france_connect_unlinked].freeze
 
   belongs_to :sessionable, polymorphic: true
+  belongs_to :france_connect_information, optional: true
 
   # How the session was opened. Nil on the rows opened before it was recorded.
   enum :login_method, {
     password: 'password',
     email_link: 'email_link',
     france_connect: 'france_connect',
+    france_connect_plus: 'france_connect_plus',
     pro_connect: 'pro_connect',
   }, prefix: :via
+
+  # FranceConnect+ is FranceConnect at a higher eIDAS level
+  def via_any_france_connect? = via_france_connect? || via_france_connect_plus?
+
+  # The identity's sub, shared by FranceConnect and FranceConnect+
+  def france_connect_sub = france_connect_information&.france_connect_particulier_id
+
+  def browser = @browser ||= Browser.new(user_agent.to_s)
 
   validates :revoked_reason, inclusion: { in: REVOCATION_REASONS }, allow_nil: true
 
@@ -63,5 +73,17 @@ class UserSession < ApplicationRecord
     return revoked_reason.presence&.to_sym || :session_revoked if revoked_at.present?
 
     :expired if expires_at.present? && expires_at.past?
+  end
+
+  # A date and not an instant: the window is counted in weeks. Nil on a row
+  # opened before it was recorded whose cookie had no date to move over either:
+  # unused since before the cookie carried one, at the end of September.
+  def inactive?
+    last_seen_on.nil? || last_seen_on < SessionRegistrableConcern::INACTIVITY_WINDOW.ago.to_date
+  end
+
+  # Written only when the day turns: one UPDATE a day for each session in use.
+  def touch_last_seen!
+    update_column(:last_seen_on, Date.current) if last_seen_on != Date.current
   end
 end

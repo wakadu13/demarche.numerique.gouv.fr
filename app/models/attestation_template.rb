@@ -122,6 +122,15 @@ class AttestationTemplate < ApplicationRecord
     attestation_template
   end
 
+  PREVIEW_DOSSIER_STATES = {
+    'acceptation' => ['en_construction', 'en_instruction', 'accepte'],
+    'refus' => ['en_construction', 'en_instruction', 'refuse'],
+  }.freeze
+
+  def preview_dossiers(limit: 20)
+    procedure.preview_dossiers(states: PREVIEW_DOSSIER_STATES.fetch(kind), limit:)
+  end
+
   def logo_url
     if logo.attached?
       logo_variant = logo.variant(resize_to_limit: [400, 400])

@@ -124,11 +124,11 @@ module ColumnsConcern
   end
 
   def form_filterable_columns
-    all_revisions_type_de_champs.public_only.flat_map { _1.columns(procedure_id: id) }.filter(&:filterable)
+    aggregated_type_de_champs.public_root_type_de_champs.flat_map { _1.columns(procedure_id: id) }.filter(&:filterable)
   end
 
   def annotation_privees_filterable_columns
-    all_revisions_type_de_champs.private_only.flat_map { _1.columns(procedure_id: id) }.filter(&:filterable)
+    aggregated_type_de_champs.private_root_type_de_champs.flat_map { _1.columns(procedure_id: id) }.filter(&:filterable)
   end
 
   def customizable_columns
@@ -155,7 +155,7 @@ module ColumnsConcern
       if type_de_champ.header_section?
         label = type_de_champ.libelle
         if auto_numbering
-          level = type_de_champ.level_for_revision(current_revision)
+          level = type_de_champ.level
           counters = counters.first(level)
           counters[level - 1] = (counters[level - 1] || 0) + 1
           counters.map! { it || 1 }
@@ -280,7 +280,7 @@ module ColumnsConcern
   end
 
   def type_de_champs_columns
-    all_revisions_type_de_champs.flat_map { _1.columns(procedure_id: id) }
+    aggregated_type_de_champs.root_type_de_champs.flat_map { _1.columns(procedure_id: id) }
   end
 
   def dossier_col(**args) = Columns::DossierColumn.new(**(args.merge(procedure_id: id)))

@@ -72,6 +72,74 @@ describe Procedure do
     end
   end
 
+  describe '#aggregated_type_de_champs' do
+    let(:procedure) do
+      create(:procedure, :published,
+        public_type_de_champs: [
+          { type: :header_section, libelle: 'section' },
+          { type: :text, libelle: 'removed' },
+          { type: :repetition, libelle: 'repetition', children: [{ type: :text, libelle: 'child' }] },
+        ],
+        private_type_de_champs: [{ type: :text, libelle: 'annotation' }])
+    end
+    let(:published) { procedure.published_revision }
+    let(:removed) { published.public_root_type_de_champs.find { it.libelle == 'removed' } }
+    let(:repetition) { published.public_root_type_de_champs.find { it.libelle == 'repetition' } }
+
+    def libelles(type_de_champs) = type_de_champs.map(&:libelle)
+
+    it 'lays out the published revision, with its own instances' do
+      aggregated = procedure.aggregated_type_de_champs
+
+      expect(libelles(aggregated.public_root_type_de_champs)).to eq(['section', 'removed', 'repetition'])
+      expect(libelles(aggregated.private_root_type_de_champs)).to eq(['annotation'])
+      expect(libelles(aggregated.type_de_champ(repetition.stable_id).flat_children)).to eq(['child'])
+      expect(aggregated.type_de_champ(removed.stable_id)).to eq(removed)
+      expect(aggregated.type_de_champ(removed.stable_id)).not_to equal(removed)
+    end
+
+    it 'lays out the types de champ removed since after the ones remaining, in their latest version' do
+      child = published.type_de_champ(repetition.stable_id).flat_children.first
+      procedure.draft_revision.remove_type_de_champ(removed.stable_id)
+      procedure.draft_revision.find_and_ensure_exclusive_use(child.stable_id).update!(libelle: 'renamed child')
+      procedure.publish_revision!(administrateurs.default)
+
+      aggregated = procedure.aggregated_type_de_champs
+
+      expect(libelles(aggregated.public_root_type_de_champs)).to eq(['section', 'repetition', 'removed'])
+      expect(aggregated.type_de_champ(removed.stable_id).parent.libelle).to eq('section')
+      expect(libelles(aggregated.type_de_champ(repetition.stable_id).flat_children)).to eq(['renamed child'])
+      expect(libelles(procedure.published_revision.type_de_champs)).not_to include('removed')
+    end
+
+    it 'is memoized until the next publication' do
+      aggregated = procedure.aggregated_type_de_champs
+
+      expect(procedure.aggregated_type_de_champs).to equal(aggregated)
+
+      procedure.draft_revision.remove_type_de_champ(removed.stable_id)
+      procedure.publish_revision!(administrateurs.default)
+
+      expect(procedure.aggregated_type_de_champs).not_to equal(aggregated)
+    end
+
+    it 'leaves out the draft of a published procedure' do
+      procedure.draft_revision.add_type_de_champ(type_champ: :text, libelle: 'draft only')
+
+      expect(libelles(procedure.aggregated_type_de_champs.type_de_champs)).not_to include('draft only')
+    end
+
+    it 'follows the edits of the draft of a procedure never published' do
+      procedure = create(:procedure, public_type_de_champs: [{ type: :text, libelle: 'a' }])
+
+      expect(libelles(procedure.aggregated_type_de_champs.type_de_champs)).to eq(['a'])
+
+      procedure.draft_revision.add_type_de_champ(type_champ: :text, libelle: 'b', after_stable_id: procedure.draft_revision.public_type_de_champs.first.stable_id)
+
+      expect(libelles(procedure.aggregated_type_de_champs.type_de_champs)).to eq(['a', 'b'])
+    end
+  end
+
   [:lien_notice, :lien_dpo, :web_hook_url].each do |field|
     describe "#{field} validation" do
         let(:procedure) { procedures.brouillon }
@@ -127,6 +195,65 @@ describe Procedure do
           expect(procedure).not_to be_valid
         end
       end
+  end
+
+  describe '#type_de_champs_for_tags' do
+    let(:procedure) { create(:procedure, :published, public_type_de_champs:, private_type_de_champs:) }
+    let(:public_type_de_champs) do
+      [
+        { type: :header_section, level: 1, libelle: 'section' },
+        { libelle: 'dans une section' },
+        { type: :repetition, libelle: 'répétition', children: [{ libelle: 'dans une répétition' }] },
+        { type: :explication, libelle: 'explication' },
+        { libelle: 'renommé' },
+        { libelle: 'supprimé' },
+      ]
+    end
+    let(:private_type_de_champs) { [{ libelle: 'annotation' }] }
+
+    def stable_id_of(libelle) = procedure.draft_revision.type_de_champs.find { it.libelle == libelle }.stable_id
+
+    subject(:libelles) { procedure.type_de_champs_for_tags.map(&:libelle) }
+
+    it 'gives the fillable types de champ outside any repetition' do
+      expect(libelles).to match_array(['dans une section', 'répétition', 'renommé', 'supprimé', 'annotation'])
+    end
+
+    context 'with revisions' do
+      before do
+        procedure.draft_revision.find_and_ensure_exclusive_use(stable_id_of('renommé')).update!(libelle: 'nouveau nom')
+        procedure.draft_revision.remove_type_de_champ(stable_id_of('supprimé'))
+        procedure.publish_revision!(procedure.administrateurs.first)
+        procedure.draft_revision.add_type_de_champ(type_champ: :text, libelle: 'à venir')
+      end
+
+      it 'gives every version of them, the removed ones and the ones of the draft' do
+        expect(libelles).to match_array(['dans une section', 'répétition', 'renommé', 'nouveau nom', 'supprimé', 'annotation', 'à venir'])
+      end
+    end
+
+    context 'when the procedure was never published' do
+      let(:procedure) { create(:procedure, public_type_de_champs:, private_type_de_champs:) }
+
+      it 'gives the ones of the draft' do
+        expect(libelles).to match_array(['dans une section', 'répétition', 'renommé', 'supprimé', 'annotation'])
+      end
+    end
+
+    context 'when the versions of a type de champ have no created_at' do
+      let(:version) { procedure.type_de_champs.find_by(libelle: 'renommé') }
+
+      before do
+        # the latest version is the first one written
+        version.dup.update!(id: version.id + 1000, libelle: 'dernier nom')
+        version.dup.update!(libelle: 'nom suivant')
+        procedure.type_de_champs.where(stable_id: version.stable_id).update_all(created_at: nil)
+      end
+
+      it 'gives the latest one last' do
+        expect(libelles.last(3)).to eq(['renommé', 'nom suivant', 'dernier nom'])
+      end
+    end
   end
 
   describe 'compute_dossiers_count' do
@@ -510,7 +637,7 @@ describe Procedure do
           let(:public_type_de_champs) { [{ type: :repetition, libelle: 'Bloc', children: }] }
           let(:private_type_de_champs) { [] }
           let(:repetition) { procedure.draft_revision.type_de_champs.find(&:repetition?) }
-          let(:nested_tdc) { procedure.draft_revision.children_of(repetition).first }
+          let(:nested_tdc) { procedure.draft_revision.type_de_champ(repetition.stable_id).flat_children.first }
 
           context 'with invalid dropdown' do
             let(:children) { [{ type: :multiple_drop_down_list, libelle: 'Choix imbriqué' }] }
@@ -1612,49 +1739,6 @@ describe Procedure do
     end
   end
 
-  describe '#all_revisions_type_de_champs' do
-    let(:public_type_de_champs) do
-      [
-        { type: :text },
-        { type: :header_section },
-      ]
-    end
-
-    context 'when procedure brouillon' do
-      let(:procedure) { create(:procedure, public_type_de_champs:) }
-
-      it 'returns one type de champ' do
-        expect(procedure.all_revisions_type_de_champs.size).to eq 1
-      end
-
-      it 'returns also section type de champ' do
-        expect(procedure.all_revisions_type_de_champs(with_header_section: true).size).to eq 2
-      end
-
-      it "returns types de champ on draft revision" do
-        procedure.draft_revision.add_type_de_champ(type_champ: :text, libelle: 'onemorechamp')
-        expect(procedure.reload.all_revisions_type_de_champs.size).to eq 2
-      end
-    end
-
-    context 'when procedure is published' do
-      let(:procedure) { create(:procedure, :published, public_type_de_champs:) }
-
-      it 'returns one type de champ' do
-        expect(procedure.all_revisions_type_de_champs.size).to eq 1
-      end
-
-      it 'returns also section type de champ' do
-        expect(procedure.all_revisions_type_de_champs(with_header_section: true).size).to eq 2
-      end
-
-      it "doesn't return types de champ on draft revision" do
-        procedure.draft_revision.add_type_de_champ(type_champ: :text, libelle: 'onemorechamp')
-        expect(procedure.reload.all_revisions_type_de_champs.size).to eq 1
-      end
-    end
-  end
-
   describe '#update_labels_position' do
     let(:procedure) { procedures.brouillon }
     let!(:labels) { create_list(:label, 5, procedure_id: procedure.id) }
@@ -1731,6 +1815,33 @@ describe Procedure do
         expect(procedure.opendata).to be false
         expect(procedure.robots_indexable).to be false
       end
+    end
+  end
+
+  describe 'france_connect_plus_required' do
+    let(:procedure) { procedures.individual }
+
+    it 'cannot go with a procedure restricted to ProConnect users' do
+      procedure.assign_attributes(pro_connect_restriction: :all, france_connect_plus_required: true)
+
+      expect(procedure).not_to be_valid
+      expect(procedure.errors).to be_of_kind(:france_connect_plus_required, :present)
+    end
+
+    it 'asks a session opened another way to sign in with FranceConnect+, FranceConnect+ enabled or not' do
+      procedure.france_connect_plus_required = true
+      allow(FranceConnectPlusService).to receive(:enabled?).and_return(false)
+
+      expect(procedure.france_connect_plus_missing?(UserSession.new(login_method: :password))).to be(true)
+      expect(procedure.france_connect_plus_missing?(nil)).to be(true)
+      expect(procedure.france_connect_plus_missing?(UserSession.new(login_method: :france_connect_plus))).to be(false)
+    end
+
+    it 'leaves a procedure not published yet open to its test dossiers' do
+      unpublished = procedures.brouillon
+      unpublished.france_connect_plus_required = true
+
+      expect(unpublished.france_connect_plus_missing?(UserSession.new(login_method: :password))).to be(false)
     end
   end
 

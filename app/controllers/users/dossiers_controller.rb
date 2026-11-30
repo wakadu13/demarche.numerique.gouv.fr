@@ -7,13 +7,14 @@ module Users
     include TurboChampsConcern
     include LockableConcern
     include ProConnectSessionConcern
+    include FranceConnectPlusRestrictionConcern
     include Dry::Monads[:result]
     include DossierEditConcern
 
     layout 'procedure_context', only: [:identite, :update_identite, :siret, :update_siret]
 
     ACTIONS_ALLOWED_TO_ANY_USER = [:index, :new, :deleted_dossiers, :trash, :transfer_requests, :personnalisation, :update_personnalisation]
-    ACTIONS_ALLOWED_TO_OWNER_OR_INVITE = [:show, :destroy, :demande, :messagerie, :brouillon, :modifier, :update, :create_commentaire, :attestation_depot, :restore, :champ, :check_completude, :notify_owner_for_changes, :revert_prefill]
+    ACTIONS_ALLOWED_TO_OWNER_OR_INVITE = [:show, :destroy, :demande, :messagerie, :brouillon, :modifier, :update, :create_commentaire, :attestation_depot, :justificatif_motivation, :restore, :champ, :check_completude, :notify_owner_for_changes, :revert_prefill]
     TRASH_ACTIONS = [:show_in_trash, :show_deleted]
     ITEMS_PER_PAGE = 25
     SIMPLE_LIST_THRESHOLD = 5
@@ -28,7 +29,9 @@ module Users
     before_action :ensure_dossier_can_be_filled, only: [:brouillon, :modifier, :submit_brouillon, :submit_en_construction, :update]
     before_action :ensure_dossier_can_be_viewed, only: [:show]
     before_action :ensure_pro_connect_for_procedure, only: [:brouillon, :modifier, :submit_brouillon, :submit_en_construction, :update]
+    before_action -> { ensure_france_connect_plus_for(dossier) }, except: ACTIONS_ALLOWED_TO_ANY_USER + TRASH_ACTIONS
     before_action :ensure_editing_brouillon, only: [:brouillon]
+    before_action :ensure_brouillon_identity_complete, only: [:brouillon, :submit_brouillon]
     before_action :forbid_closed_submission!, only: [:submit_brouillon]
     before_action :ensure_dossier_has_changes, only: [:submit_en_construction], if: :update_with_stream?
     before_action :set_dossier_stream, only: [:modifier, :update, :submit_en_construction, :check_completude, :champ, :revert_prefill], if: :update_with_stream?
@@ -114,6 +117,18 @@ module Users
       raise ActiveRecord::RecordNotFound if @deleted_dossier.nil?
     end
 
+    def justificatif_motivation
+      justificatif = dossier.justificatif_motivation
+
+      if !justificatif.attached? || justificatif.virus_scanner_error?
+        redirect_to dossier_path(dossier), notice: t('.not_available')
+      elsif justificatif.virus_scanner.pending?
+        redirect_to dossier_path(dossier), notice: t('.scan_pending')
+      else
+        redirect_to justificatif.url, allow_other_host: true
+      end
+    end
+
     def attestation_depot
       raise ActionController::BadRequest if dossier.brouillon?
       @dossier = dossier
@@ -172,7 +187,8 @@ module Users
         sanitized_params.delete(:individual_attributes) if sanitized_params[:individual_attributes].blank? # évite {} qui réinitialise l'individual
       end
 
-      if @dossier.update(sanitized_params) && @dossier.individual.valid?
+      @dossier.assign_attributes(sanitized_params)
+      if @dossier.save(context: [:update, :identite]) && @dossier.individual.valid?
         if @dossier.for_tiers?
           email = sanitized_params.dig(:individual_attributes, :email)
           User.create_or_promote_to_tiers(email, SecureRandom.hex, @dossier) if email.present?
@@ -262,7 +278,7 @@ module Users
 
       if @dossier.errors.blank? && @dossier.can_passer_en_construction?
         begin
-          @dossier.submitted_with_france_connect = Current.user_session.via_france_connect?
+          @dossier.submitted_with_france_connect = Current.user_session.via_any_france_connect?
           @dossier.submitted_with_pro_connect = Current.user_session.via_pro_connect?
           @dossier.passer_en_construction!
           redirect_to merci_dossier_path(@dossier)
@@ -307,7 +323,7 @@ module Users
       dossier.champs_public_valid?
 
       if dossier.errors.blank? && dossier.can_passer_en_construction?
-        dossier.submitted_with_france_connect = Current.user_session.via_france_connect?
+        dossier.submitted_with_france_connect = Current.user_session.via_any_france_connect?
         dossier.submitted_with_pro_connect = Current.user_session.via_pro_connect?
         dossier.usager_submit_en_construction!
 
@@ -386,7 +402,7 @@ module Users
       @dossier = dossier_with_champs(pj_template: false)
       champ = @dossier.public_champ_for_update(params[:public_id], updated_by: current_user.email)
 
-      champ.revert_to_prefilled_value! if champ.prefilled_original_value.present?
+      champ.revert_to_prefilled_value! if champ.prefilled_value_modified?
 
       respond_to do |format|
         format.turbo_stream do
@@ -467,6 +483,7 @@ module Users
       end
 
       return if ensure_pro_connect_for_procedure(procedure)
+      return if ensure_france_connect_plus_for(procedure)
 
       dossier = Dossier.new(
         revision: params[:brouillon] ? procedure.draft_revision : procedure.active_revision,
@@ -621,14 +638,21 @@ module Users
     end
 
     def ensure_dossier_can_be_filled
-      if !dossier.autorisation_donnees
-        if dossier.procedure.for_individual
-          flash.alert = t('users.dossiers.fill_identity.individual')
-          redirect_to identite_dossier_path(dossier)
-        else
-          flash.alert = t('users.dossiers.fill_identity.siret')
-          redirect_to siret_dossier_path(dossier)
-        end
+      redirect_to_identity_step if !dossier.autorisation_donnees
+    end
+
+    def ensure_brouillon_identity_complete
+      # Invites cannot open the identity step (owner only).
+      redirect_to_identity_step if dossier.brouillon? && current_user.owns?(dossier) && !dossier.identity_complete?
+    end
+
+    def redirect_to_identity_step
+      if dossier.procedure.for_individual
+        flash.alert = t('users.dossiers.fill_identity.individual')
+        redirect_to identite_dossier_path(dossier)
+      else
+        flash.alert = t('users.dossiers.fill_identity.siret')
+        redirect_to siret_dossier_path(dossier)
       end
     end
 
@@ -663,7 +687,7 @@ module Users
         Dossier.hidden_by_user.or(Dossier.hidden_by_not_modified_for_a_long_time)
       elsif action_name == 'extend_conservation_and_restore' ||
             (action_name == 'show' && request.format.pdf?) ||
-            action_name == 'attestation'
+            action_name.in?(['attestation', 'justificatif_motivation'])
         Dossier.visible_by_user.or(Dossier.hidden_by_expired)
       else
         Dossier.visible_by_user
@@ -759,7 +783,7 @@ module Users
     end
 
     def commentaire_params
-      params.require(:commentaire).permit(:body, piece_jointe: [])
+      params.expect(commentaire: [:body, piece_jointe: []])
     end
 
     def load_personnalisation_data(dossiers)
@@ -776,7 +800,12 @@ module Users
         .uniq
       return if stable_ids.empty?
 
-      ChampData.where(dossier_id: dossiers.map(&:id), stable_id: stable_ids, stream: Dossier::MAIN_STREAM)
+      # A procedure that requires FranceConnect+ shows its values to a FranceConnect+ session only
+      hidden, shown = dossiers.partition { it.france_connect_plus_missing?(Current.user_session) }
+      @france_connect_plus_hidden_dossier_ids = hidden.map(&:id)
+      shown_dossier_ids = shown.map(&:id)
+
+      ChampData.where(dossier_id: shown_dossier_ids, stable_id: stable_ids, stream: Dossier::MAIN_STREAM)
         .find_each do |champ|
           (@champs_by_dossier_id[champ.dossier_id] ||= {})[champ.stable_id] = champ
         end

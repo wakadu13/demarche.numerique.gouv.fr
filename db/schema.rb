@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_09_100000) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_25_100000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_buffercache"
   enable_extension "pg_catalog.plpgsql"
@@ -267,6 +267,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_09_100000) do
     t.string "external_id"
     t.string "external_state"
     t.string "fetch_external_data_exceptions", array: true
+    t.bigint "new_id"
     t.boolean "prefilled"
     t.jsonb "prefilled_original_value"
     t.boolean "private", default: false, null: false
@@ -533,6 +534,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_09_100000) do
     t.boolean "for_procedure_preview", default: false, null: false
     t.boolean "for_tiers", default: false, null: false
     t.boolean "forced_groupe_instructeur", default: false, null: false
+    t.string "france_connect_plus_sub"
     t.bigint "groupe_instructeur_id"
     t.datetime "groupe_instructeur_updated_at", precision: nil
     t.datetime "hidden_by_administration_at", precision: nil
@@ -714,6 +716,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_09_100000) do
     t.string "kind", null: false
     t.string "name", null: false
     t.jsonb "pjs", default: [], null: false, array: true
+    t.string "repetition_layout", default: "sheet", null: false
     t.boolean "shared", default: false, null: false
     t.datetime "updated_at", null: false
     t.index ["groupe_instructeur_id"], name: "index_export_templates_on_groupe_instructeur_id"
@@ -808,6 +811,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_09_100000) do
     t.string "france_connect_particulier_id"
     t.string "gender"
     t.string "given_name"
+    t.string "merge_login_method"
     t.string "merge_token"
     t.datetime "merge_token_created_at", precision: nil
     t.string "requested_email"
@@ -1174,12 +1178,14 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_09_100000) do
     t.boolean "experts_require_administrateur_invitation", default: false
     t.boolean "for_individual", default: false
     t.boolean "for_tiers_enabled", default: true, null: false
+    t.boolean "france_connect_plus_required", default: false, null: false
     t.datetime "hidden_at", precision: nil
     t.datetime "hidden_at_as_template", precision: nil
     t.boolean "hide_instructeurs_email", default: false, null: false
     t.boolean "instructeurs_can_edit_dossiers", default: false, null: false
     t.boolean "instructeurs_self_management_enabled", default: false
     t.boolean "juridique_required", default: true
+    t.boolean "legacy_export_order", default: false, null: false
     t.string "libelle"
     t.string "lien_dpo"
     t.text "lien_dpo_error"
@@ -1476,14 +1482,18 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_09_100000) do
   create_table "user_sessions", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.datetime "created_at", null: false
     t.datetime "expires_at", null: false
+    t.bigint "france_connect_information_id"
     t.inet "ip_address"
+    t.date "last_seen_on"
     t.string "login_method"
+    t.boolean "persistent", default: false, null: false
     t.datetime "revoked_at"
     t.string "revoked_reason"
     t.bigint "sessionable_id", null: false
     t.string "sessionable_type", null: false
     t.datetime "updated_at", null: false
     t.string "user_agent"
+    t.index ["france_connect_information_id"], name: "index_user_sessions_on_france_connect_information_id"
     t.index ["sessionable_type", "sessionable_id", "revoked_at"], name: "index_user_sessions_on_sessionable_and_revoked_at"
   end
 
@@ -1662,6 +1672,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_09_100000) do
   add_foreign_key "type_de_champ_matches", "procedure_user_overlaps", column: ["left_procedure_id", "right_procedure_id"], primary_key: ["left_procedure_id", "right_procedure_id"]
   add_foreign_key "types_de_champ", "procedures"
   add_foreign_key "types_de_champ", "referentiels"
+  add_foreign_key "user_sessions", "france_connect_informations", on_delete: :nullify
   add_foreign_key "users", "users", column: "requested_merge_into_id"
   add_foreign_key "without_continuation_mails", "procedures", on_delete: :cascade
   add_foreign_key "zone_labels", "zones"

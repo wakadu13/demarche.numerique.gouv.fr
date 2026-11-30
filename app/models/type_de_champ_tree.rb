@@ -68,7 +68,68 @@ class TypeDeChampTree < Data.define(:public_children, :private_children)
       end
     end
 
+    # The order spreadsheet exports had before the aggregate, out of the same
+    # trees: per container (nil for the root, or a repetition's stable id), the
+    # stable ids sorted public first, then by their position in the newest
+    # revision holding their latest version, then the newest revision first.
+    # A position is the rank among the container's coordinates, where header
+    # sections hold nothing.
+    #
+    # The coordinates were not renumbered when a type de champ was removed,
+    # and the trees only keep the rank: a few procedures differ from the order
+    # their coordinates gave.
+    def legacy_export_order(trees)
+      repetition_ids = repetition_type_de_champ_ids(trees)
+      latest = {}
+
+      trees.each_with_index do |tree, rank|
+        [tree.public_nodes_with_ancestors, tree.private_nodes_with_ancestors].each_with_index do |nodes_with_ancestors, private|
+          positions = Hash.new(0)
+
+          nodes_with_ancestors.each do |node, ancestors|
+            container = enclosing_repetition(ancestors, repetition_ids)&.stable_id
+            keep_latest(latest, container, node, [private, positions[container], -rank])
+            positions[container] += 1
+          end
+        end
+      end
+
+      latest
+        .group_by { |(container, _), _| container }
+        .transform_values { |entries| entries.sort_by { |(_, stable_id), (_, key)| [key, stable_id] }.map { |(_, stable_id), _| stable_id } }
+    end
+
+    # The stable ids the trees lay outside any repetition, the repetitions
+    # themselves among them: header sections and what they hold are all there.
+    def root_stable_ids(trees)
+      repetition_ids = repetition_type_de_champ_ids(trees)
+
+      trees
+        .flat_map(&:nodes_with_ancestors)
+        .filter_map { |node, ancestors| node.stable_id if enclosing_repetition(ancestors, repetition_ids).nil? }
+        .uniq
+    end
+
     private
+
+    # the trees come oldest first: a later revision holding the same version wins
+    def keep_latest(latest, container, node, key)
+      kept = latest[[container, node.stable_id]]
+      latest[[container, node.stable_id]] = [node.type_de_champ_id, key] if kept.nil? || node.type_de_champ_id >= kept.first
+    end
+
+    # the repetition a node sits in, if any: header sections do not count
+    def enclosing_repetition(ancestors, repetition_ids)
+      ancestors.find { repetition_ids.include?(it.type_de_champ_id) }
+    end
+
+    # only a repetition or a header section has children to tell apart
+    def repetition_type_de_champ_ids(trees)
+      ids = trees.flat_map(&:nodes).reject { it.children.empty? }.map(&:type_de_champ_id).uniq
+      return Set.new if ids.empty?
+
+      TypeDeChamp.where(id: ids, type_champ: TypeDeChamp.type_champs.fetch(:repetition)).ids.to_set
+    end
 
     def merged(newest, aggregated, kinds)
       root = MergedNode.new(stable_id: nil, type_de_champ_id: nil, children: [], parent: nil)
@@ -197,15 +258,57 @@ class TypeDeChampTree < Data.define(:public_children, :private_children)
   end
 
   # every node of the tree in document order, the public ones first
-  def nodes = nodes_of(public_children) + nodes_of(private_children)
+  def nodes = nodes_with_ancestors.map(&:first)
 
   # every type de champ the tree lays out, in document order: what to load in
   # one query before laying them out
   def type_de_champ_ids = nodes.map(&:type_de_champ_id)
 
+  # every node in document order, each with its ancestors, the outermost first
+  def public_nodes_with_ancestors = with_ancestors(public_children)
+  def private_nodes_with_ancestors = with_ancestors(private_children)
+  def nodes_with_ancestors = public_nodes_with_ancestors + private_nodes_with_ancestors
+
   def as_json(*) = { public_children: public_children.map(&:as_json), private_children: private_children.map(&:as_json) }
+
+  # The same layout of other types de champ (the copies a clone makes), given
+  # by the id of the one each of them stands in for.
+  def with_type_de_champ_ids(ids)
+    self.class.new(
+      public_children: public_children.map { it.with_type_de_champ_ids(ids) },
+      private_children: private_children.map { it.with_type_de_champ_ids(ids) }
+    )
+  end
+
+  # The coordinates the tree stands for, not saved, a parent before its
+  # children: from_coordinates gives the tree back. A header section comes
+  # right before what it holds, and only a repetition is a parent. Positions
+  # count from 0 in the form, in the annotations and in each repetition.
+  def to_coordinates(type_de_champs_by_id)
+    [public_children, private_children].flat_map { coordinates_for(it, nil, type_de_champs_by_id) }
+  end
 
   private
 
-  def nodes_of(nodes) = nodes.flat_map { [it, *nodes_of(it.children)] }
+  def coordinates_for(nodes, parent, type_de_champs_by_id)
+    siblings(nodes, type_de_champs_by_id).each_with_index.flat_map do |(node, type_de_champ), position|
+      coordinate = ProcedureRevisionTypeDeChamp.new(type_de_champ:, parent:, position:)
+      children = type_de_champ.repetition? ? coordinates_for(node.children, coordinate, type_de_champs_by_id) : []
+
+      [coordinate, *children]
+    end
+  end
+
+  # the nodes coordinates lay side by side, each with its type de champ
+  def siblings(nodes, type_de_champs_by_id)
+    nodes.flat_map do |node|
+      type_de_champ = type_de_champs_by_id.fetch(node.type_de_champ_id)
+
+      [[node, type_de_champ], *(type_de_champ.repetition? ? [] : siblings(node.children, type_de_champs_by_id))]
+    end
+  end
+
+  def with_ancestors(nodes, ancestors = [])
+    nodes.flat_map { [[it, ancestors], *with_ancestors(it.children, [*ancestors, it])] }
+  end
 end

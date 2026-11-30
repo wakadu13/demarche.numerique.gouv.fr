@@ -8,6 +8,7 @@ class ProcedureExportService
     @dossiers = dossiers
     @user_profile = user_profile
     @export_template = export_template
+    @inline_repetitions = InlineRepetitionsBuilder.new(procedure:, dossiers:, export_template:)
   end
 
   def to_csv
@@ -28,7 +29,8 @@ class ProcedureExportService
 
   def to_ods
     @dossiers = @dossiers.downloadable_sorted_batch
-    tables = [:dossiers, :etablissements, :avis] + champs_repetables_options(format: :ods)
+    tables = [:dossiers, :etablissements, :avis]
+    tables += champs_repetables_options(format: :ods) if !@inline_repetitions.enabled?
 
     # We recursively build multi page spreadsheet
     io = StringIO.new(tables.reduce(nil) do |spreadsheet, table|
@@ -59,6 +61,7 @@ class ProcedureExportService
     I18n.transliterate(name, locale: :en)
       .delete('/\*?[]:')
       .truncate(30, omission: '')
+      .gsub(/\A'+|'+\z/, '')
   end
 
   private
@@ -113,10 +116,9 @@ class ProcedureExportService
 
   def champs_repetables_options(format:)
     procedure
-      .all_revisions_type_de_champs
-      .repetition
+      .repetition_type_de_champs_for_procedure_export
       .filter_map do |type_de_champ_repetition|
-        type_de_champs = procedure.all_revisions_type_de_champs(parent: type_de_champ_repetition).to_a
+        type_de_champs = procedure.repetition_children_for_procedure_export(type_de_champ_repetition)
         rows = dossiers.flat_map { RepetitionRow.for(it, type_de_champ_repetition) }
 
         if type_de_champs.present? && rows.present?
@@ -152,10 +154,11 @@ class ProcedureExportService
   end
 
   def spreadsheet_columns(format)
-    type_de_champs = procedure.type_de_champs_for_procedure_export.to_a
+    type_de_champs = procedure.type_de_champs_for_procedure_export(with_repetitions: @inline_repetitions.enabled?)
+    inline_repetitions = @inline_repetitions.to_h
 
     Proc.new do |instance|
-      instance.send(:"spreadsheet_columns_#{format}", type_de_champs: type_de_champs, export_template: @export_template)
+      instance.send(:"spreadsheet_columns_#{format}", type_de_champs:, export_template: @export_template, inline_repetitions:)
     end
   end
 end

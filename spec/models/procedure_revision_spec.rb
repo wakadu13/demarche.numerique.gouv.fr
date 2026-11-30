@@ -45,7 +45,7 @@ describe ProcedureRevision do
         draft.move_type_de_champ(added.stable_id, 2)
         expect(stored_libelles).to eq([['a'], ['b'], ['c'], ['r', ['r2'], ['r1']]])
 
-        draft.move_type_de_champ_after(added.stable_id, 0)
+        draft.move_type_de_champ_after(added.stable_id, a.stable_id)
         expect(stored_libelles).to eq([['a'], ['c'], ['b'], ['r', ['r2'], ['r1']]])
 
         draft.remove_type_de_champ(b.stable_id)
@@ -128,9 +128,15 @@ describe ProcedureRevision do
       expect(libelles(draft.private_flat_type_de_champs)).to eq(['d'])
       expect(libelles(draft.private_root_type_de_champs)).to eq(['d'])
       expect(libelles(draft.type_de_champs)).to eq(['a', 'h1', 'b', 'r', 'rh1', 'r1', 'h2', 'c', 'd'])
-      expect(libelles(draft.children_of(laid_out('r')))).to eq(['rh1', 'r1'])
-      expect(draft.parent_of(laid_out('r1'))).to eq(laid_out('r'))
-      expect(draft.parent_of(laid_out('b'))).to be_nil
+      expect(libelles(laid_out('r').flat_children)).to eq(['rh1', 'r1'])
+      expect(laid_out('r1').enclosing_repetition).to eq(laid_out('r'))
+      expect(laid_out('b').enclosing_repetition).to be_nil
+    end
+
+    it 'lists each one with what sits around it, whatever the header sections' do
+      expect(libelles(laid_out('b').flat_siblings)).to eq(['a', 'h1', 'b', 'r', 'h2', 'c'])
+      expect(libelles(laid_out('r1').flat_siblings)).to eq(['rh1', 'r1'])
+      expect(libelles(laid_out('d').flat_siblings)).to eq(['d'])
     end
 
     it 'gives each one its children and its ancestors' do
@@ -152,6 +158,12 @@ describe ProcedureRevision do
       expect(laid_out('r')).not_to be_in_repetition
       expect(laid_out('a').parent).to be_nil
       expect(laid_out('a')).not_to be_in_section
+    end
+
+    it 'gives each one its level, going on through a repetition' do
+      levels = draft.type_de_champs.to_h { [it.libelle, it.level] }
+
+      expect(levels).to eq({ 'a' => 0, 'h1' => 1, 'b' => 1, 'r' => 1, 'rh1' => 2, 'r1' => 2, 'h2' => 2, 'c' => 2, 'd' => 0 })
     end
 
     it 'finds one by its stable id' do
@@ -183,11 +195,17 @@ describe ProcedureRevision do
       expect(positions).to eq('a' => 0, 'h1' => 1, 'b' => 0, 'r' => 1, 'h2' => 2, 'c' => 0, 'rh1' => 0, 'r1' => 0, 'd' => 0)
     end
 
+    it 'tells each one the revision that laid it out' do
+      expect(laid_out('r1').revision).to equal(draft)
+      expect { procedure.aggregated_type_de_champs.type_de_champ(laid_out('r1').stable_id).revision }.to raise_error(TypeDeChamp::NotLaidOutError)
+    end
+
     it 'leaves the other instances alone' do
       expect { TypeDeChamp.find(laid_out('r').id).children }.to raise_error(TypeDeChamp::NotLaidOutError)
       expect { draft.coordinate_for(laid_out('r')).type_de_champ.ancestors }.to raise_error(TypeDeChamp::NotLaidOutError)
       expect { laid_out('r').dup.children }.to raise_error(TypeDeChamp::NotLaidOutError)
       expect { laid_out('r').dup.position }.to raise_error(TypeDeChamp::NotLaidOutError)
+      expect { laid_out('r').dup.revision }.to raise_error(TypeDeChamp::NotLaidOutError)
       expect { draft.dup.public_type_de_champs }.to raise_error(ArgumentError)
     end
 
@@ -198,7 +216,7 @@ describe ProcedureRevision do
       before do
         draft.remove_type_de_champ(draft.type_de_champs.find { it.libelle == 'r2' }.stable_id)
         # hands the same instance of the repetition to the coordinates of both revisions
-        ProcedureRevisionPreloader.new([published, draft]).all
+        ActiveRecord::Associations::Preloader.new(records: [published, draft], associations: :revision_type_de_champs).call
       end
 
       it 'lays it out in each of them' do
@@ -326,6 +344,11 @@ describe ProcedureRevision do
         expect(last_coordinate.type_de_champ).to eq(subject)
       end
 
+      it 'is the one the draft lays out' do
+        expect(draft.type_de_champ(subject.stable_id)).to equal(subject)
+        expect(subject.revision).to equal(draft)
+      end
+
       it 'attaches the type de champ to the procedure' do
         expect(subject.reload.procedure_id).to eq(procedure.id)
       end
@@ -345,13 +368,13 @@ describe ProcedureRevision do
     end
 
     context 'with a repetition child' do
-      let(:text_params) { { type_champ: :text, libelle: 'text', after_stable_id: procedure.draft_revision.children_of(type_de_champ_repetition).last.stable_id } }
+      let(:text_params) { { type_champ: :text, libelle: 'text', after_stable_id: procedure.draft_revision.type_de_champ(type_de_champ_repetition.stable_id).flat_children.last.stable_id } }
       let(:tdc_params) { text_params.merge(parent_stable_id: type_de_champ_repetition.stable_id) }
 
       it do
         expect { subject }.to change { draft.reload.type_de_champs.count }.from(4).to(5)
-        expect(draft.children_of(type_de_champ_repetition).last).to eq(subject)
-        expect(draft.children_of(type_de_champ_repetition).map { draft.coordinate_for(_1).position }).to eq([0, 1])
+        expect(draft.type_de_champ(type_de_champ_repetition.stable_id).flat_children.last).to eq(subject)
+        expect(draft.type_de_champ(type_de_champ_repetition.stable_id).flat_children.map { draft.coordinate_for(_1).position }).to eq([0, 1])
 
         expect(last_coordinate.position).to eq(1)
 
@@ -405,6 +428,16 @@ describe ProcedureRevision do
       expect(type_de_champ.reload.procedure_id).to eq(procedure.id)
     end
 
+    it 'returns the type de champ the draft lays out, cloned or not' do
+      own = draft.find_and_ensure_exclusive_use(draft.public_root_type_de_champs.first.stable_id)
+      expect(draft.type_de_champ(own.stable_id)).to equal(own)
+
+      procedure.publish_or_reopen!(procedure.administrateurs.first, 'demarche-publiee')
+      clone = procedure.draft_revision.find_and_ensure_exclusive_use(own.stable_id)
+      expect(clone).not_to eq(own)
+      expect(procedure.draft_revision.type_de_champ(own.stable_id)).to equal(clone)
+    end
+
     it 'raises RecordNotFound when the stable_id is no longer in the revision (RAILS-JZE)' do
       removed_stable_id = draft.public_root_type_de_champs.first.stable_id
       draft.remove_type_de_champ(removed_stable_id)
@@ -443,6 +476,13 @@ describe ProcedureRevision do
         expect(draft.procedure.type_de_champs_for_procedure_export.index(type_de_champ_public)).to eq(2)
       end
 
+      it 'returns the type de champ where it is laid out by now' do
+        moved = draft.move_type_de_champ(last_type_de_champ.stable_id, 0)
+
+        expect(moved).to equal(draft.public_root_type_de_champs.first)
+        expect(moved.stable_id).to eq(last_type_de_champ.stable_id)
+      end
+
       it 'move up' do
         expect(draft.public_root_type_de_champs.index(last_type_de_champ)).to eq(3)
         draft.move_type_de_champ(last_type_de_champ.stable_id, 0)
@@ -461,7 +501,7 @@ describe ProcedureRevision do
           type_champ: TypeDeChamp.type_champs.fetch(:text),
           libelle: "second child",
           parent_stable_id: type_de_champ_repetition.stable_id,
-          after_stable_id: draft.reload.children_of(type_de_champ_repetition).last.stable_id,
+          after_stable_id: draft.reload.type_de_champ(type_de_champ_repetition.stable_id).flat_children.last.stable_id,
         })
       end
 
@@ -470,24 +510,24 @@ describe ProcedureRevision do
           type_champ: TypeDeChamp.type_champs.fetch(:text),
           libelle: "last child",
           parent_stable_id: type_de_champ_repetition.stable_id,
-          after_stable_id: draft.reload.children_of(type_de_champ_repetition).last.stable_id,
+          after_stable_id: draft.reload.type_de_champ(type_de_champ_repetition.stable_id).flat_children.last.stable_id,
         })
       end
 
       it 'move down' do
-        expect(draft.children_of(type_de_champ_repetition).index(second_child)).to eq(2)
+        expect(draft.type_de_champ(type_de_champ_repetition.stable_id).flat_children.index(second_child)).to eq(2)
 
         draft.move_type_de_champ(second_child.stable_id, 3)
 
-        expect(draft.children_of(type_de_champ_repetition).index(second_child)).to eq(3)
+        expect(draft.type_de_champ(type_de_champ_repetition.stable_id).flat_children.index(second_child)).to eq(3)
       end
 
       it 'move up' do
-        expect(draft.children_of(type_de_champ_repetition).index(last_child)).to eq(3)
+        expect(draft.type_de_champ(type_de_champ_repetition.stable_id).flat_children.index(last_child)).to eq(3)
 
         draft.move_type_de_champ(last_child.stable_id, 0)
 
-        expect(draft.children_of(type_de_champ_repetition).index(last_child)).to eq(0)
+        expect(draft.type_de_champ(type_de_champ_repetition.stable_id).flat_children.index(last_child)).to eq(0)
       end
     end
   end
@@ -518,6 +558,16 @@ describe ProcedureRevision do
       expect(libelles_and_positions).to eq([['a', 0], ['e', 1], ['d', 2], ['b', 3], ['c', 4]])
     end
 
+    it 'adds a type de champ a publication does not purge in the meantime' do
+      # holding the lock, a publication purges the types de champ no tree holds
+      before_the_lock { procedure.send(:purge_type_de_champs_laid_out_by_no_revision) }
+
+      type_de_champ = draft.add_type_de_champ(type_champ: :text, libelle: 'd')
+
+      expect(type_de_champ).to eq(draft.type_de_champ(type_de_champ.stable_id))
+      expect(libelles_and_positions).to eq([['d', 0], ['a', 1], ['b', 2], ['c', 3]])
+    end
+
     it 'moves a type de champ from where it was moved in the meantime' do
       a, _, c = draft.public_root_type_de_champs
       before_the_lock { other_request.move_type_de_champ(c.stable_id, 0) }
@@ -541,7 +591,8 @@ describe ProcedureRevision do
       before_the_lock { other_request.remove_type_de_champ(a.stable_id) }
 
       expect(draft.move_type_de_champ(a.stable_id, 1)).to be_nil
-      expect(draft.move_type_de_champ_after(a.stable_id, 1)).to be_nil
+      expect(draft.move_type_de_champ_after(a.stable_id, b.stable_id)).to be_nil
+      expect(draft.move_type_de_champ_after(b.stable_id, a.stable_id)).to be_nil
       expect(libelles_and_positions).to eq([['b', 0], ['c', 1]])
 
       other_request.remove_type_de_champ(b.stable_id)
@@ -563,6 +614,35 @@ describe ProcedureRevision do
 
         expect(type_de_champ.libelle).to eq('a bis')
         expect(TypeDeChamp.where(stable_id:)).to contain_exactly(published_type_de_champ, type_de_champ)
+      end
+
+      it 'adds nothing to the revision published in the meantime' do
+        before_the_lock { Procedure.find(procedure.id).publish_revision!(procedure.administrateurs.first) }
+
+        type_de_champ = draft.add_type_de_champ(type_champ: :text, libelle: 'd')
+
+        expect(type_de_champ).not_to be_persisted
+        expect(procedure.reload.published_revision).to eq(draft)
+        expect(procedure.published_revision.type_de_champs.map(&:libelle)).to eq(['a'])
+        expect(procedure.type_de_champs.where(libelle: 'd')).to be_empty
+      end
+
+      it 'edits nothing of the revision published in the meantime' do
+        stable_id = draft.public_root_type_de_champs.first.stable_id
+        before_the_lock { Procedure.find(procedure.id).publish_revision!(procedure.administrateurs.first) }
+
+        expect { draft.remove_type_de_champ(stable_id) }.to raise_error(ActiveRecord::RecordNotFound)
+        expect { draft.move_type_de_champ(stable_id, 1) }.to raise_error(ActiveRecord::RecordNotFound)
+        expect { draft.find_and_ensure_exclusive_use(stable_id) }.to raise_error(ActiveRecord::RecordNotFound)
+        expect { draft.update_type_de_champ(TypeDeChamp.find_by(stable_id:), libelle: 'a bis') }.to raise_error(ActiveRecord::RecordNotFound)
+
+        expect(procedure.reload.published_revision).to eq(draft)
+        expect(procedure.published_revision.type_de_champs.map(&:libelle)).to eq(['a'])
+        expect(TypeDeChamp.where(stable_id:).count).to eq(1)
+      end
+
+      it 'still stores the tree of a published revision' do
+        expect { procedure.published_revision.store_type_de_champ_tree }.not_to raise_error
       end
     end
   end
@@ -633,12 +713,12 @@ describe ProcedureRevision do
 
     context 'for a type_de_champ_repetition' do
       let(:procedure) { create(:procedure, public_type_de_champs: [{ type: :repetition, children: [{ type: :text }, { type: :integer_number }] }]) }
-      let!(:child) { child = draft.children_of(type_de_champ_repetition).first }
+      let!(:child) { child = draft.type_de_champ(type_de_champ_repetition.stable_id).flat_children.first }
 
       it 'can remove its children' do
         draft.remove_type_de_champ(child.stable_id)
 
-        expect(draft.children_of(type_de_champ_repetition).size).to eq(1)
+        expect(draft.type_de_champ(type_de_champ_repetition.stable_id).flat_children.size).to eq(1)
         expect(draft.public_root_type_de_champs.size).to eq(1)
       end
 
@@ -662,8 +742,8 @@ describe ProcedureRevision do
           new_draft.remove_type_de_champ(child.stable_id)
 
           expect { child.reload }.not_to raise_error
-          expect(draft.children_of(type_de_champ_repetition).size).to eq(2)
-          expect(new_draft.children_of(type_de_champ_repetition).size).to eq(1)
+          expect(draft.type_de_champ(type_de_champ_repetition.stable_id).flat_children.size).to eq(2)
+          expect(new_draft.type_de_champ(type_de_champ_repetition.stable_id).flat_children.size).to eq(1)
         end
 
         it 'can remove the parent only in the new revision' do
@@ -756,12 +836,63 @@ describe ProcedureRevision do
         expect(child.parent_id).to eq(parent.id)
       end
     end
+
+    context 'with a header section, a repetition and an annotation' do
+      let(:procedure) do
+        create(:procedure,
+          public_type_de_champs: [
+            { type: :header_section, level: 1, libelle: 'h1' },
+            { libelle: 'a' },
+            { type: :repetition, libelle: 'r', children: [{ libelle: 'r1' }, { libelle: 'r2' }] },
+          ],
+          private_type_de_champs: [{ libelle: 'c' }])
+      end
+
+      def coordinates_of(revision) = revision.revision_type_de_champs.reload.map { [it.libelle, it.position, it.parent&.libelle] }
+
+      it 'takes the tree as it is, and makes its coordinates out of it' do
+        expect { new_draft }.not_to change { procedure.type_de_champs.count }
+
+        expect(new_draft.reload.type_de_champ_tree).to eq(draft.type_de_champ_tree)
+        expect(TypeDeChampTree.from_coordinates(new_draft.revision_type_de_champs)).to eq(draft.type_de_champ_tree)
+        expect(coordinates_of(new_draft)).to contain_exactly(
+          ['h1', 0, nil], ['a', 1, nil], ['r', 2, nil], ['r1', 0, 'r'], ['r2', 1, 'r'], ['c', 0, nil]
+        )
+      end
+
+      it 'leaves behind the coordinates out of the tree, and the gaps between positions' do
+        a, r2, c = ['a', 'r2', 'c'].map { |libelle| draft.revision_type_de_champs.find { it.libelle == libelle } }
+        r2.update_columns(parent_id: a.id)
+        c.update_columns(position: 7)
+        draft.store_type_de_champ_tree # laid by hand: the tree follows
+
+        expect(coordinates_of(new_draft)).to contain_exactly(
+          ['h1', 0, nil], ['a', 1, nil], ['r', 2, nil], ['r1', 0, 'r'], ['c', 0, nil]
+        )
+      end
+    end
   end
 
   describe '#update_type_de_champ' do
     let(:procedure) { create(:procedure, public_type_de_champs: [{ type: :repetition, children: [{ type: :text }, { type: :integer_number }] }]) }
     let(:last_coordinate) { draft.revision_type_de_champs.last }
     let(:last_type_de_champ) { last_coordinate.type_de_champ }
+
+    it 'has the draft lay out the type de champ as saved' do
+      type_de_champ = draft.find_and_ensure_exclusive_use(last_type_de_champ.stable_id)
+      stable_id = type_de_champ.stable_id
+
+      expect(draft.update_type_de_champ(type_de_champ, libelle: 'new libelle')).to be(true)
+      expect(draft.type_de_champ(stable_id).libelle).to eq('new libelle')
+
+      header_section = type_de_champ.becomes_type('header_section')
+      expect(draft.update_type_de_champ(header_section, type_champ: 'header_section', header_section_level: '1')).to be(true)
+      expect(draft.type_de_champ(stable_id)).to be_a(TypesDeChamp::HeaderSectionTypeDeChamp)
+      expect(draft.type_de_champ(stable_id).enclosing_repetition).to be_present
+
+      expect(draft.update_type_de_champ(header_section, type_champ: nil)).to be(false)
+      expect(draft.type_de_champ(stable_id)).to be_a(TypesDeChamp::HeaderSectionTypeDeChamp)
+    end
 
     context 'bug with duplicated repetition child' do
       before do
@@ -905,65 +1036,52 @@ describe ProcedureRevision do
     end
   end
 
-  describe 'children_of' do
-    context 'with a simple tdc' do
-      let(:procedure) { create(:procedure, :with_type_de_champ) }
+  describe 'the children of a repetition' do
+    let(:procedure) { create(:procedure, public_type_de_champs: [{ type: :repetition, children: [{ type: :text }, { type: :integer_number }] }]) }
+    let!(:parent) { draft.type_de_champs.find(&:repetition?) }
+    let!(:first_child) { draft.type_de_champs.reject(&:repetition?).first }
+    let!(:second_child) { draft.type_de_champs.reject(&:repetition?).second }
 
-      it { expect(draft.children_of(draft.type_de_champs.first)).to be_empty }
-    end
+    def children_in(revision) = revision.type_de_champ(parent.stable_id).flat_children
 
-    context 'with a repetition tdc of another revision' do
-      let(:procedure) { create(:procedure, :with_type_de_champ) }
-      let(:other_repetition) { create(:procedure, public_type_de_champs: [{ type: :repetition, children: [{ type: :text }] }]).draft_revision.type_de_champs.first }
+    it { expect(children_in(draft)).to match([first_child, second_child]) }
 
-      it { expect(draft.children_of(other_repetition)).to be_empty }
-    end
+    context 'with multiple child' do
+      let(:child_position_2) { create(:type_de_champ_text) }
+      let(:child_position_1) { create(:type_de_champ_text) }
 
-    context 'with a repetition tdc' do
-      let(:procedure) { create(:procedure, public_type_de_champs: [{ type: :repetition, children: [{ type: :text }, { type: :integer_number }] }]) }
-      let!(:parent) { draft.type_de_champs.find(&:repetition?) }
-      let!(:first_child) { draft.type_de_champs.reject(&:repetition?).first }
-      let!(:second_child) { draft.type_de_champs.reject(&:repetition?).second }
-
-      it { expect(draft.children_of(parent)).to match([first_child, second_child]) }
-
-      context 'with multiple child' do
-        let(:child_position_2) { create(:type_de_champ_text) }
-        let(:child_position_1) { create(:type_de_champ_text) }
-
-        before do
-          parent_coordinate = draft.revision_type_de_champs.find_by(type_de_champ_id: parent.id)
-          draft.revision_type_de_champs.create(type_de_champ: child_position_2, position: 2, parent_id: parent_coordinate.id)
-          draft.revision_type_de_champs.create(type_de_champ: child_position_1, position: 1, parent_id: parent_coordinate.id)
-          # laid by hand: the tree is stored as an edit would
-          draft.store_type_de_champ_tree
-        end
-
-        it 'returns the children in order' do
-          expect(draft.children_of(parent)).to eq([first_child, second_child, child_position_1, child_position_2])
-        end
+      before do
+        parent_coordinate = draft.revision_type_de_champs.find_by(type_de_champ_id: parent.id)
+        draft.revision_type_de_champs.create(type_de_champ: child_position_2, position: 2, parent_id: parent_coordinate.id)
+        draft.revision_type_de_champs.create(type_de_champ: child_position_1, position: 1, parent_id: parent_coordinate.id)
+        # laid by hand: the tree is stored as an edit would
+        draft.store_type_de_champ_tree
       end
 
-      context 'with multiple revision' do
-        let(:new_child) { create(:type_de_champ_text) }
-        let(:new_draft) do
-          procedure.publish!(procedure.administrateurs.first)
-          procedure.draft_revision
-        end
+      it 'returns the children in order' do
+        expect(children_in(draft)).to eq([first_child, second_child, child_position_1, child_position_2])
+      end
+    end
 
-        before do
-          new_draft
-            .revision_type_de_champs
-            .where(type_de_champ: first_child)
-            .update(type_de_champ: new_child)
-          # coordinates written by hand go around the edits of the draft
-          new_draft.store_type_de_champ_tree
-        end
+    context 'with multiple revision' do
+      let(:new_child) { create(:type_de_champ_text) }
+      let(:new_draft) do
+        procedure.publish!(procedure.administrateurs.first)
+        procedure.draft_revision
+      end
 
-        it 'returns the children regarding the revision' do
-          expect(draft.children_of(parent)).to match([first_child, second_child])
-          expect(new_draft.children_of(parent)).to match([new_child, second_child])
-        end
+      before do
+        new_draft
+          .revision_type_de_champs
+          .where(type_de_champ: first_child)
+          .update(type_de_champ: new_child)
+        # coordinates written by hand go around the edits of the draft
+        new_draft.store_type_de_champ_tree
+      end
+
+      it 'returns the children regarding the revision' do
+        expect(children_in(draft)).to match([first_child, second_child])
+        expect(children_in(new_draft)).to match([new_child, second_child])
       end
     end
   end
@@ -1151,7 +1269,7 @@ describe ProcedureRevision do
 
       let(:children_of_repetition) do
         repetition = procedure.draft_revision.public_root_type_de_champs.find(&:repetition?)
-        procedure.draft_revision.children_of(repetition)
+        procedure.draft_revision.type_de_champ(repetition.stable_id).flat_children
       end
 
       let(:integer_champ) { children_of_repetition.first }
@@ -1320,17 +1438,57 @@ describe ProcedureRevision do
     let(:procedure) { create(:procedure, public_type_de_champs: [{ libelle: 'Un champ texte' }]) }
     let(:type_de_champ) { procedure.draft_revision.public_root_type_de_champs.first }
 
-    it {
-      expect(type_de_champ.only_present_on_draft?).to be_truthy
+    it 'holds for a type de champ the draft alone lays out' do
+      expect(type_de_champ.only_present_on_draft?).to be(true)
+
       procedure.publish!(procedure.administrateurs.first)
-      expect(type_de_champ.only_present_on_draft?).to be_falsey
+      expect(type_de_champ.only_present_on_draft?).to be(false)
+      expect(type_de_champ.revisions).to contain_exactly(procedure.published_revision, procedure.draft_revision)
+
+      added = procedure.draft_revision.add_type_de_champ(type_champ: :text, libelle: 'Un autre champ')
+      expect(added.only_present_on_draft?).to be(true)
+
+      clone = procedure.draft_revision.find_and_ensure_exclusive_use(type_de_champ.stable_id)
+      expect(clone.only_present_on_draft?).to be(true)
+      expect(clone.revisions).to contain_exactly(procedure.draft_revision)
+      expect(type_de_champ.revisions).to contain_exactly(procedure.published_revision)
+    end
+
+    it 'does not hold for a type de champ only a past revision lays out' do
+      procedure.publish!(procedure.administrateurs.first)
       procedure.draft_revision.remove_type_de_champ(type_de_champ.stable_id)
-      expect(type_de_champ.only_present_on_draft?).to be_falsey
-      expect(type_de_champ.revisions.count).to eq(1)
+      expect(type_de_champ.only_present_on_draft?).to be(false)
+
+      past_revision = procedure.published_revision
       procedure.publish_revision!(procedure.administrateurs.first)
-      expect(type_de_champ.only_present_on_draft?).to be_falsey
-      expect(type_de_champ.revisions.count).to eq(1)
-    }
+      expect(type_de_champ.only_present_on_draft?).to be(false)
+      expect(type_de_champ.revisions).to contain_exactly(past_revision)
+    end
+
+    context 'in a section or a repetition' do
+      let(:procedure) do
+        create(:procedure, :published, public_type_de_champs: [
+          { type: :header_section, level: 1 },
+          { type: :text, libelle: 'in the section' },
+          { type: :repetition, children: [{ type: :text, libelle: 'in the repetition' }] },
+        ])
+      end
+
+      it 'finds the revisions laying it out, whatever the depth' do
+        procedure.draft_revision.type_de_champs.each do |type_de_champ|
+          expect(type_de_champ.revisions).to contain_exactly(procedure.published_revision, procedure.draft_revision)
+          expect(type_de_champ.only_present_on_draft?).to be(false)
+        end
+        expect(procedure.draft_revision.type_de_champs.map(&:libelle)).to include('in the section', 'in the repetition')
+      end
+    end
+
+    it 'does not hold for a type de champ no revision lays out anymore' do
+      procedure.draft_revision.remove_type_de_champ(type_de_champ.stable_id)
+
+      expect(type_de_champ.revisions).to be_empty
+      expect(type_de_champ.only_present_on_draft?).to be(false)
+    end
   end
 
   describe '#simple_routable_type_de_champs' do

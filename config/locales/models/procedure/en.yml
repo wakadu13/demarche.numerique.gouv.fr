@@ -42,6 +42,7 @@ en:
         estimated_duration_visible: Show estimated fill time
         estimated_processing_duration_visible: Show estimated processing delay
         for_tiers_enabled: Enable a third party to submit a file
+        france_connect_plus_required: Require FranceConnect+ from applicants
         hide_instructeurs_email: Hide reviewers’ email addresses
         api_state:
           brouillon: Draft
@@ -62,12 +63,12 @@ en:
         declarative_with_state/accepte: Accepted
         api_entreprise_token: Token API Entreprise
         api_particulier_token: Token API Particulier
-        email_depose: The “Acknowledgement of receipt” email template
-        email_passe_en_instruction: The “Acknowledgment of review start” email template
-        email_accepte: The “Acceptance” email template
-        email_refuse: The “Refusal” email template
-        email_classe_sans_suite: The “Closed with no further action” email template
-        email_repasse_en_instruction: The “File re-examination” email template
+        email_depose: The ‘Acknowledgement of receipt’ email template
+        email_passe_en_instruction: The ‘Acknowledgment of review start’ email template
+        email_accepte: The ‘Acceptance’ email template
+        email_refuse: The ‘Refusal’ email template
+        email_classe_sans_suite: The ‘Closed with no further action’ email template
+        email_repasse_en_instruction: The ‘File re-examination’ email template
         attestation_acceptation_template: Attestation template acceptation
         attestation_refus_template: Attestation template refused
         draft_revision: The form
@@ -85,9 +86,13 @@ en:
       models:
         procedure:
           attributes:
+            france_connect_plus_required:
+              present: "is not compatible with a procedure restricted to ProConnect users"
             api_particulier_token:
               invalid: 'is not valid (expected format: v3)'
               expired: 'expired on %{date}'
+            draft_type_de_champs:
+              condition_cycle: "The display conditions of these fields form a loop: %{libelles}. Remove one of these conditions to publish."
             public_draft_type_de_champs:
               format: 'Public field %{message}'
               invalid_condition: "have an invalid logic"

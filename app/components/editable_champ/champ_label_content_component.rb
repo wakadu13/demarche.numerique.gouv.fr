@@ -39,10 +39,11 @@ class EditableChamp::ChampLabelContentComponent < ApplicationComponent
     hints = []
 
     if hint_renderable?
-      hints << {
-        text: hint,
-        controller: (@champ.date? || @champ.datetime?) ? 'date-input-hint' : nil,
-      }
+      hints << if @champ.date? || @champ.datetime?
+        { text: hint, controller: 'date-input-hint', id: "#{@champ.html_id}-format-hint" }
+      else
+        { text: hint, controller: nil }
+      end
     end
 
     extra_hints =
@@ -56,6 +57,8 @@ class EditableChamp::ChampLabelContentComponent < ApplicationComponent
         text_hints
       elsif @champ.dossier_link?
         dossier_link_hints
+      elsif @champ.carte?
+        carte_hints
       else
         []
       end
@@ -74,6 +77,12 @@ class EditableChamp::ChampLabelContentComponent < ApplicationComponent
   def dossier_link_hints
     key = @champ.selectable? ? :select : :free
     [I18n.t("activerecord.attributes.champs/dossier_link_champ.hints.#{key}", application_name: APPLICATION_NAME)]
+  end
+
+  def carte_hints
+    label = I18n.t("activerecord.attributes.champs/carte_champ.hints.help_link")
+    link = link_to(label, "https://doc.demarches-simplifiees.fr/pour-aller-plus-loin/cartographie", **external_link_attributes(label))
+    [ActiveSupport::HtmlSafeTranslation.translate("activerecord.attributes.champs/carte_champ.hints.help_html", link:)]
   end
 
   def formatted_champ_hints

@@ -34,6 +34,37 @@ describe Instructeurs::ExportTemplatesController, type: :controller do
       subject
       expect(assigns(:export_template)).to be_present
     end
+
+    context 'with repeatable blocks in the form and in the private annotations' do
+      render_views
+
+      let(:procedure_with_blocks) do
+        create(
+          :procedure, instructeurs: [instructeur],
+          public_type_de_champs: [{ type: :repetition, children: [{ type: :text }] }],
+          private_type_de_champs: [{ type: :repetition, children: [{ type: :text }] }]
+        )
+      end
+
+      subject { get :new, params: { procedure_id: procedure_with_blocks.id, kind: 'xlsx' } }
+
+      it 'warns about the column count under both sections' do
+        subject
+        expect(response.body.scan('Si vous sélectionnez des champs issus d’un bloc répétable').size).to eq(2)
+        expect(response.body).to include('qu’un usager aura ajoutés')
+        expect(response.body).to include('qu’un instructeur aura ajoutés')
+      end
+
+      it 'marks the repetition layout as required' do
+        subject
+        expect(response.parsed_body.css('input[name="export_template[repetition_layout]"][required]').size).to eq(2)
+      end
+
+      it 'announces the warning to screen readers when it appears' do
+        subject
+        expect(response.parsed_body.css('[aria-live="polite"] > [data-export-template-kind-target="csvOnly"]').size).to eq(2)
+      end
+    end
   end
 
   describe '#create' do
@@ -71,6 +102,15 @@ describe Instructeurs::ExportTemplatesController, type: :controller do
         expect(ExportTemplate.last.commentaires_attachments).to be_truthy
         expect(ExportTemplate.last.avis_attachments).to be_truthy
         expect(ExportTemplate.last.justificatif_motivation).to be_truthy
+      end
+    end
+
+    context 'with a repetition layout' do
+      let(:create_params) { export_template_params.merge(kind: 'xlsx', repetition_layout: 'inline') }
+
+      it 'saves the layout' do
+        subject
+        expect(ExportTemplate.find_by(name: 'coucou')).to be_repetition_layout_inline
       end
     end
 
@@ -136,6 +176,18 @@ describe Instructeurs::ExportTemplatesController, type: :controller do
           expect(response).to redirect_to(export_templates_instructeur_procedure_path(procedure))
           expect(flash.notice).to eq "Le modèle d’export ExportODS a bien été créé"
           expect(ExportTemplate.last.exported_columns.map(&:libelle)).to match_array ['Demandeur', 'Date du dernier évènement']
+        end
+      end
+
+      context 'with an invalid repetition layout' do
+        render_views
+
+        let(:create_params) { super().merge(repetition_layout: 'foo') }
+
+        it 'renders the form again' do
+          subject
+          expect(response).to have_http_status(:unprocessable_content)
+          expect(response.parsed_body.css('input[name="export_template[name]"]')).to be_present
         end
       end
     end
@@ -247,6 +299,18 @@ describe Instructeurs::ExportTemplatesController, type: :controller do
           expect(ExportTemplate.last.exported_columns.map(&:libelle)).to match_array ['Demandeur', 'Date du dernier évènement']
         end
       end
+
+      context 'with an invalid repetition layout' do
+        render_views
+
+        let(:export_template_params) { super().merge(repetition_layout: 'foo') }
+
+        it 'renders the form again' do
+          subject
+          expect(response).to have_http_status(:unprocessable_content)
+          expect(response.parsed_body.css('input[name="export_template[name]"]')).to be_present
+        end
+      end
     end
   end
 
@@ -278,16 +342,28 @@ describe Instructeurs::ExportTemplatesController, type: :controller do
     render_views
 
     let(:export_template) { create(:export_template, groupe_instructeur:) }
+    let!(:dossier) { create(:dossier, :en_construction, procedure:) }
+    let(:dossier_id) { nil }
 
-    context 'with put request' do
-      subject { put :preview, params: { procedure_id: procedure.id, id: export_template.id, export_template: export_template_params }, format: :turbo_stream }
+    subject { put :preview, params: { procedure_id: procedure.id, id: export_template.id, dossier_id:, export_template: export_template_params }, format: :turbo_stream }
 
-      it 'works with bigbig procedure' do
-        dossier = create(:dossier, procedure: procedure, for_procedure_preview: true)
-        subject
-        expect(response.body).to include "DOSSIER_#{dossier.id}"
-        expect(response.body).to include "mon_export_#{dossier.id}.pdf"
-      end
+    it 'previews a dossier of the instructeur' do
+      subject
+      expect(response.body).to include "DOSSIER_#{dossier.id}"
+      expect(response.body).to include "mon_export_#{dossier.id}.pdf"
+    end
+
+    context 'with a chosen dossier' do
+      let(:chosen) { create(:dossier, :accepte, procedure:) }
+      let(:dossier_id) { chosen.id }
+
+      it { subject; expect(response.body).to include "DOSSIER_#{chosen.id}" }
+    end
+
+    context 'with a dossier of a groupe the instructeur does not belong to' do
+      let(:dossier_id) { create(:dossier, :accepte, procedure:, groupe_instructeur: create(:groupe_instructeur, procedure:)).id }
+
+      it { subject; expect(response.body).not_to include "DOSSIER_#{dossier_id}" }
     end
   end
 

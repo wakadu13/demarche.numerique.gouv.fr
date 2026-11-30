@@ -92,8 +92,6 @@ class TypeDeChamp < ApplicationRecord
 
   has_many :revision_type_de_champs, -> { revision_ordered }, class_name: 'ProcedureRevisionTypeDeChamp', dependent: :destroy, inverse_of: :type_de_champ
 
-  has_many :revisions, -> { ordered }, through: :revision_type_de_champs
-
   belongs_to :referentiel, optional: true, inverse_of: :type_de_champs
   belongs_to :procedure, -> { with_discarded }, inverse_of: :type_de_champs
 
@@ -130,10 +128,9 @@ class TypeDeChamp < ApplicationRecord
   before_save :remove_attachment, if: -> { type_champ_changed? }
   before_save :clean_referentiel
 
-  def libelle_with_parent(revision)
-    if child?(revision)
-      parent_type_de_champ = revision.parent_of(self)
-      "#{parent_type_de_champ.libelle} - #{libelle}"
+  def libelle_with_parent
+    if (repetition = enclosing_repetition)
+      "#{repetition.libelle} - #{libelle}"
     else
       libelle
     end
@@ -171,8 +168,15 @@ class TypeDeChamp < ApplicationRecord
     becomes(self.class.find_sti_class(new_type_champ))
   end
 
+  # the revisions of its procedure laying it out
+  def revisions
+    ProcedureRevision.where(procedure_id:).laying_out(self)
+  end
+
   def only_present_on_draft?
-    revisions.one? && revisions.first.draft?
+    # two are enough to tell
+    laid_out_by = revisions.take(2)
+    laid_out_by.one? && laid_out_by.first.draft?
   end
 
   def prefillable? = false
@@ -195,10 +199,6 @@ class TypeDeChamp < ApplicationRecord
 
   def any_drop_down_list? = false
 
-  def child?(revision)
-    revision.coordinate_for(self)&.child?
-  end
-
   def options_for_select = nil
 
   def previous_section_level(upper_tdcs)
@@ -206,12 +206,6 @@ class TypeDeChamp < ApplicationRecord
 
     return 0 if !previous_header_section
     previous_header_section.header_section_level_value.to_i
-  end
-
-  def current_section_level(revision)
-    tdcs = private? ? revision.private_root_type_de_champs.to_a : revision.public_root_type_de_champs.to_a
-
-    previous_section_level(tdcs.take(tdcs.find_index(self)))
   end
 
   def to_typed_id
@@ -493,15 +487,24 @@ class TypeDeChamp < ApplicationRecord
     end
   end
 
-  # The types de champ the nodes of a tree stand for, each one given by the
+  # The template of a piece justificative and the notice of an explication,
+  # loaded at once where each type de champ would run its own queries. On the
+  # instances given: a revision laid out again holds other ones.
+  def self.preload_attachments(type_de_champs)
+    { piece_justificative_template_attachment: :piece_justificative?, notice_explicative_attachment: :explication? }.each do |association, predicate|
+      ActiveRecord::Associations::Preloader.new(records: type_de_champs.filter(&predicate), associations: { association => :blob }).call
+    end
+  end
+
   # block, laid out as the nodes are. A node the block has nothing for is left
   # out, with what it holds.
-  def self.laid_out(nodes, ancestors = [], &)
+  def self.laid_out(nodes, ancestors = [], revision: nil, &)
     nodes.each_with_object([]) do |node, laid_out_tdcs|
       type_de_champ = yield node
       next if type_de_champ.nil?
 
-      laid_out_tdcs << type_de_champ.lay_out(ancestors:, position: laid_out_tdcs.size, children: laid_out(node.children, [*ancestors, type_de_champ], &))
+      children = laid_out(node.children, [*ancestors, type_de_champ], revision:, &)
+      laid_out_tdcs << type_de_champ.lay_out(ancestors:, position: laid_out_tdcs.size, children:, revision:)
     end.freeze
   end
 
@@ -509,10 +512,11 @@ class TypeDeChamp < ApplicationRecord
   # its own instances from its tree (ProcedureRevision#type_de_champ and the
   # lists next to it): any other instance knows nothing of its surroundings,
   # and raises when asked.
-  def lay_out(ancestors:, position:, children:)
+  def lay_out(ancestors:, position:, children:, revision: nil)
     @ancestors = ancestors.freeze
     @position = position
     @children = children.freeze
+    @revision = revision
     self
   end
 
@@ -522,7 +526,14 @@ class TypeDeChamp < ApplicationRecord
     @ancestors = nil
     @position = nil
     @children = nil
+    @revision = nil
     super
+  end
+
+  # The revision that laid it out. The procedure lays out the aggregate of its
+  # revisions, which none of them owns: what depends on a revision raises there.
+  def revision
+    @revision || raise(NotLaidOutError, self)
   end
 
   # the header sections and the repetition holding it, outermost first
@@ -545,6 +556,12 @@ class TypeDeChamp < ApplicationRecord
     children.flat_map { [it, *it.flat_children] }
   end
 
+  # the ones listed with it, itself included: what its repetition holds, or
+  # what sits outside any repetition on its side of the form
+  def flat_siblings
+    enclosing_repetition&.flat_children || (private? ? revision.private_root_type_de_champs : revision.public_root_type_de_champs)
+  end
+
   def parent
     ancestors.last
   end
@@ -565,7 +582,121 @@ class TypeDeChamp < ApplicationRecord
     ancestors.reverse_each.find(&:header_section?)
   end
 
+  # How deep in the header sections it sits, from 0 outside any section, a
+  # header section counting itself: an h1 at the root is at level 1, and so is
+  # what it holds. The header sections of a repetition sit under the ones
+  # holding it: the heading outline of the whole form, up to 6.
+  def level
+    ancestors.count(&:header_section?) + (header_section? ? 1 : 0)
+  end
+
+  def used_by_routing_rules?
+    revision.procedure.used_by_routing_rules?(self)
+  end
+
+  def used_by_referentiel_urls?
+    revision.procedure.used_by_referentiel_urls?(self)
+  end
+
+  def used_by_ineligibilite_rules?
+    revision.ineligibilite_enabled? && stable_id.in?(revision.ineligibilite_rules&.sources || [])
+  end
+
+  def type_champ_lock_reason
+    if used_by_routing_rules?
+      :used_by_routing_rules
+    elsif used_by_referentiel_urls?
+      :used_by_referentiel_urls
+    elsif used_by_ineligibilite_rules?
+      :used_by_ineligibilite_rules
+    end
+  end
+
+  def type_champ_locked?
+    type_champ_lock_reason.present?
+  end
+
+  def type_change_locked_message
+    case type_champ_lock_reason
+    when :used_by_routing_rules
+      I18n.t("activerecord.errors.type_de_champ.locked.update.used_by_routing_rules", type_de_champ: libelle)
+    when :used_by_referentiel_urls
+      I18n.t("activerecord.errors.type_de_champ.locked.update.used_by_referentiel_urls", type_de_champ: libelle)
+    when :used_by_ineligibilite_rules
+      I18n.t("activerecord.errors.type_de_champ.locked.update.used_by_ineligibilite_rules", type_de_champ: libelle)
+    end
+  end
+
+  def deletion_locked_message
+    case type_champ_lock_reason
+    when :used_by_routing_rules
+      I18n.t("activerecord.errors.type_de_champ.locked.destroy.used_by_routing_rules", type_de_champ: libelle)
+    when :used_by_referentiel_urls
+      I18n.t("activerecord.errors.type_de_champ.locked.destroy.used_by_referentiel_urls", type_de_champ: libelle)
+    when :used_by_ineligibilite_rules
+      I18n.t("activerecord.errors.type_de_champ.locked.destroy.used_by_ineligibilite_rules", type_de_champ: libelle)
+    end
+  end
+
+  def referentiel_type_de_champ_using_url
+    revision.type_de_champs
+      .filter(&:referentiel?)
+      .find { it.referentiel.is_a?(Referentiels::APIReferentiel) && stable_id.in?(it.referentiel.tiptap_mention_stable_ids) }
+  end
+
+  def prefilled_by_type_de_champ
+    revision.type_de_champs
+      .filter(&:referentiel?)
+      .find { stable_id.to_s.in?(it.referentiel_mapping_prefillable_stable_ids.map(&:to_s)) }
+  end
+
+  # Dans son propre bloc, seuls les types de champ qui suivent ; dans l'autre, tous :
+  # l'ordre entre le formulaire et les annotations n'a pas de sens.
+  def prefill_targets
+    public_type_de_champs, private_type_de_champs = revision.public_flat_type_de_champs, revision.private_flat_type_de_champs
+
+    if private?
+      public_type_de_champs + type_de_champs_after_self(private_type_de_champs)
+    else
+      type_de_champs_after_self(public_type_de_champs) + private_type_de_champs
+    end
+  end
+
+  # Ceux qui le précèdent dans sa ligne, puis ceux qui précèdent sa répétition ;
+  # une annotation voit en plus tout le formulaire hors répétitions.
+  def upper_type_de_champs
+    upper = preceding_type_de_champs
+    upper += enclosing_repetition.upper_type_de_champs if in_repetition?
+    upper += revision.public_root_type_de_champs if private? && !in_repetition?
+    upper
+  end
+
+  # Ceux qu'une condition portée par celui-ci peut citer.
+  def condition_source_type_de_champs
+    sources = upper_type_de_champs
+
+    if public? && revision.procedure.feature_enabled?(:annotation_condition_champs_public)
+      sources += revision.private_root_type_de_champs
+    end
+
+    sources
+  end
+
+  def stable_ids_used_in_referentiel_url
+    referentiel.is_a?(Referentiels::APIReferentiel) ? referentiel.tiptap_mention_stable_ids : []
+  end
+
   private
+
+  def preceding_type_de_champs
+    flat_siblings.take_while { it.stable_id != stable_id }
+  end
+
+  # within a repetition, the ones of its row only. By stable id: a later edit
+  # lays the revision out anew, without this instance.
+  def type_de_champs_after_self(type_de_champs)
+    (enclosing_repetition&.flat_children || type_de_champs).drop_while { it.stable_id != stable_id }.drop(1)
+  end
 
   def set_default_libelle
     old_default, new_default = [type_champ_was, type_champ].map do |type_champ|

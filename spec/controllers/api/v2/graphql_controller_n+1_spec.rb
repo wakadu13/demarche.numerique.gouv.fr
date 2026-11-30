@@ -45,37 +45,35 @@ describe API::V2::GraphqlController do
       expect(query_count).to be <= MAX_QUERY_COUNT
     end
 
-    # `Procedure.for_api_v2` loads the types de champ of the démarche's active
-    # revisions, then the dossiers of the connection carry their own revision:
-    # DossierPreloader must reuse it rather than load its types de champ again.
+    # The descriptors of the démarche and the champs of its dossiers read the
+    # revisions' trees, not their coordinates.
     it "loads the types de champ of the dossiers' revision once" do
       variables = { demarcheNumber: procedure.id, includeDossiers: true, includeChamps: true, includeTraitements: false }
       dossier
       revision_queries = []
-      callback = lambda { |*args| revision_queries << args.last[:sql] if args.last[:sql].include?('"procedure_revision_types_de_champ"') }
+      callback = lambda { |*args| revision_queries << args.last[:sql] if args.last[:sql].match?(/FROM "(types_de_champ|procedure_revision_types_de_champ)"/) }
       ActiveSupport::Notifications.subscribed(callback, "sql.active_record") do
         post :execute, params: { queryId: query_id, variables:, operationName: operation_name }, as: :json
       end
 
       expect(gql_errors).to be_nil
-      expect(revision_queries.size).to eq(2)
+      expect(revision_queries.size).to eq(1)
     end
 
     # The stored query only reads `traitements { revision { id datePublication } }`:
-    # the types de champ of those revisions must not be loaded. The two expected
-    # queries load the démarche's active revisions and the dossiers' revision.
+    # the types de champ of those revisions must not be loaded.
     it "does not load the types de champ of the traitements' revision" do
       variables = { demarcheNumber: procedure.id, includeDossiers: true, includeTraitements: true, includeChamps: false, includeAnnotations: false }
       dossier
       revision_queries = []
-      callback = lambda { |*args| revision_queries << args.last[:sql] if args.last[:sql].include?('"procedure_revision_types_de_champ"') }
+      callback = lambda { |*args| revision_queries << args.last[:sql] if args.last[:sql].match?(/FROM "(types_de_champ|procedure_revision_types_de_champ)"/) }
       ActiveSupport::Notifications.subscribed(callback, "sql.active_record") do
         post :execute, params: { queryId: query_id, variables:, operationName: operation_name }, as: :json
       end
 
       expect(gql_errors).to be_nil
       expect(gql_data[:demarche][:dossiers][:nodes].first[:traitements].first[:revision][:id]).to eq(dossier.revision.to_typed_id)
-      expect(revision_queries.size).to eq(2)
+      expect(revision_queries).to be_empty
     end
 
     context "with 3 dossiers per state" do
@@ -93,6 +91,63 @@ describe API::V2::GraphqlController do
         expect(gql_errors).to be_nil
         expect(gql_data[:demarche][:dossiers][:nodes].count).to eq(dossiers_count + 1)
         expect(query_count).to be <= MAX_QUERY_COUNT
+      end
+    end
+  end
+
+  describe 'revision descriptors' do
+    let(:variables) { { demarcheNumber: procedures.individual.id } }
+
+    subject { post :execute, params: { query:, variables: }, as: :json }
+
+    def type_de_champ_queries
+      queries = []
+      callback = lambda { |*args| queries << args.last[:sql] if args.last[:sql].include?('FROM "types_de_champ"') }
+      ActiveSupport::Notifications.subscribed(callback, "sql.active_record") { subject }
+      queries
+    end
+
+    context 'of every revision' do
+      let(:query) do
+        <<~GRAPHQL
+          query($demarcheNumber: Int!) {
+            demarche(number: $demarcheNumber) {
+              revisions {
+                champDescriptors { id }
+                annotationDescriptors { id }
+              }
+            }
+          }
+        GRAPHQL
+      end
+
+      it "loads their types de champ in one query" do
+        expect(type_de_champ_queries.size).to eq(1)
+        expect(gql_errors).to be_nil
+        expect(gql_data[:demarche][:revisions].size).to eq(2)
+      end
+    end
+
+    context "of the dossiers' revision" do
+      let(:query) do
+        <<~GRAPHQL
+          query($demarcheNumber: Int!) {
+            demarche(number: $demarcheNumber) {
+              dossiers {
+                nodes {
+                  champs { id }
+                  demarche { revision { champDescriptors { id } } }
+                }
+              }
+            }
+          }
+        GRAPHQL
+      end
+
+      it "reuses the types de champ loaded with the dossiers" do
+        expect(type_de_champ_queries.size).to eq(1)
+        expect(gql_errors).to be_nil
+        expect(gql_data[:demarche][:dossiers][:nodes].first[:demarche][:revision][:champDescriptors].size).to eq(6)
       end
     end
   end

@@ -4,10 +4,9 @@ module Administrateurs
   class AttestationTemplateV2sController < AdministrateurController
     before_action :retrieve_procedure
     before_action :retrieve_attestation_template
-    before_action :preload_revisions, only: [:edit, :update, :create]
 
     def show
-      preview_dossier = @procedure.dossier_for_preview(current_user)
+      preview_dossier = @procedure.preview_dossier(params[:dossier_id]) || @procedure.dossier_for_preview(current_user)
       attributes = @attestation_template.render_attributes_for(dossier: preview_dossier)
 
       @body = attributes.fetch(:body)
@@ -61,6 +60,7 @@ module Administrateurs
         ],
       ]
 
+      @preview_dossiers = @attestation_template.preview_dossiers
       @attestation_template.validate
     end
 

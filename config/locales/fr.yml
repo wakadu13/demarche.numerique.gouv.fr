@@ -151,7 +151,7 @@ fr:
           intro: "Les usagers peuvent suivre les mesures engagées par le service pour améliorer l’accessibilité du site grâce au "
           label: "programme d’amélioration continue de DS en matière d’accessibilité"
           url: "https://github.com/demarche-numerique/demarche.numerique.gouv.fr/issues?q=accessibilit%C3%A9+"
-          title: "programme d’amélioration continue de DS en matière d’accessibilité - nouvel onglet"
+          title: "programme d’amélioration continue de DS en matière d’accessibilité"
       no_accessible:
         title: "Contenus non accessibles"
         subtitle_one: "Non-conformités"
@@ -191,7 +191,7 @@ fr:
         techno_ruby:
           label: "Ruby on Rails"
           url: "https://rubyonrails.org/"
-          title: "Ruby on Rails - nouvel onglet"
+          title: "Ruby on Rails"
         subtitle_two: "Environnement de test"
         environment_intro: "Les vérifications de restitution de contenus ont été réalisées sur la base d’une combinaison fournie par la base de référence du RGAA, avec les versions suivantes :"
         environment_one: "Chrome 134 et NVDA 2024.4.2"
@@ -241,19 +241,19 @@ fr:
         remedies_one:
           label: "Un formulaire de contact"
           url: "https://www.defenseurdesdroits.fr/nous-contacter"
-          title: "Un formulaire de contact - nouvel onglet"
+          title: "Un formulaire de contact"
           info: "Choisissez la thématique « Je suis victime de discrimination » puis « Biens et services privés » et enfin « Handicap »."
         remedies_two:
           label: "Contacter le délégué du Défenseur des droits dans votre région"
           url: "https://www.defenseurdesdroits.fr/fr/saisir/delegues"
-          title: "Contacter le délégué du Défenseur des droits dans votre région - nouvel onglet"
+          title: "Contacter le délégué du Défenseur des droits dans votre région"
         remedies_three_html: "Envoyer un courrier par la poste (gratuit, ne pas mettre de timbre) à l’adresse suivante :
           <p class=\"fr-mb-2w\">Défenseur des droits
           <br >Libre réponse 71120
           <br>75342 Paris CEDEX 07</p>"
     prefill_descriptions:
       edit:
-        intro_html: "Vous souhaitez permettre à vos usager·ères la <strong>création d’un dossier prérempli</strong>, à partir de données dont vous disposez déjà, pour la démarche « %{libelle} »."
+        intro_html: "Vous souhaitez permettre à vos usager·ères la <strong>création d’un dossier prérempli</strong>, à partir de données dont vous disposez déjà, pour la démarche « %{libelle} »."
         info_html: Pour cela, sélectionnez ci-dessous les champs que vous souhaitez préremplir.<br> Vous trouverez ensuite en bas de cette page un lien de préremplissage qu’il ne vous restera plus qu’à copier, à adapter en remplaçant les valeurs par défaut et à partager.<br> De la même façon, vous trouverez en bas de page un exemple de requête cURL à adapter si vous souhaitez préremplir les dossiers par API.
         champ_id: ID
         champ_type: Type
@@ -275,23 +275,23 @@ fr:
           title: Valeurs
           prenom: Un prénom
           nom: Un nom
-          genre: '"M." pour Monsieur, "Mme" pour Madame'
+          genre: '« M. » pour Monsieur, « Mme » pour Madame'
           text_html: Un texte court
           textarea_html: Un texte long
           decimal_number_html: Un nombre décimal
           integer_number_html: Un nombre entier
           formatted_html: Un texte qui respecte les règles de formattage
           email_html: Une adresse électronique
-          civilite_html: '"M." pour Monsieur, "Mme" pour Madame'
+          civilite_html: '« M. » pour Monsieur, « Mme » pour Madame'
           phone_html: Un numéro de téléphone
           iban_html: Un numéro Iban
-          yes_no_html: '"true" pour Oui, "false" pour Non'
-          checkbox_html: '"true" pour coché, "false" pour décoché'
-          pays_html: Un <a href="https://en.wikipedia.org/wiki/ISO_3166-2" target="_blank" rel="noopener noreferrer">code pays ISO 3166-2</a>
-          regions_html: Un <a href="https://fr.wikipedia.org/wiki/R%C3%A9gion_fran%C3%A7aise" target="_blank" rel="noopener noreferrer">code INSEE de région</a>
-          departements_html: Un <a href="https://fr.wikipedia.org/wiki/Num%C3%A9rotation_des_d%C3%A9partements_fran%C3%A7ais" target="_blank">numéro de département</a>
-          communes_html: Un tableau contenant le code postal et <a href="https://geo.api.gouv.fr/communes" target="_blank" rel="noopener noreferrer">le code INSEE de la commune</a>
-          address_html: Une adresse EXACTEMENT formatée telle que le label retourné par <a href="https://adresse.data.gouv.fr" target="_blank" rel="noopener noreferrer">la Base Adresse Nationale</a>
+          yes_no_html: '« true » pour Oui, « false » pour Non'
+          checkbox_html: '« true » pour coché, « false » pour décoché'
+          pays_html: Un %{link}
+          regions_html: Un %{link}
+          departements_html: Un %{link}
+          communes_html: Un tableau contenant le code postal et %{link}
+          address_html: Une adresse EXACTEMENT formatée telle que le label retourné par %{link}
           drop_down_list_html: Un choix parmi ceux sélectionnés à la création de la procédure
           datetime_html: Datetime au format ISO8601
           date_html: Date au format ISO8601
@@ -299,10 +299,19 @@ fr:
           rna_html: Un numéro RNA
           siret_html: Un numéro de SIRET
           repetition_html: Un tableau de dictionnaires avec les valeurs possibles pour chaque champ de la répétition.
-          annuaire_education_html: Un code d’établissement scolaire, tel que défini par <a href="https://api.gouv.fr/les-api/api-annuaire-education" target="_blank" rel="noopener noreferrer">l’Annuaire de l’Éducation Nationale</a>
+          annuaire_education_html: Un code d’établissement scolaire, tel que défini par %{link}
           dossier_link_html: L’identifiant du dossier, sous forme de nombre entier
-          epci_html: Un tableau contenant le code de département et <a href="https://geo.api.gouv.fr/epcis" target="_blank" rel="noopener noreferrer">celui de l’EPCI</a>
-          carte_html: Une géométrie <a href="https://geojson.org" target="_blank" rel="noopener noreferrer">GeoJSON</a> (Point, LineString ou Polygon) en coordonnées WGS84, sous forme d’objet ou de chaîne JSON
+          epci_html: Un tableau contenant le code de département et %{link}
+          carte_html: Une géométrie %{link} (Point, LineString ou Polygon) en coordonnées WGS84, sous forme d’objet ou de chaîne JSON
+          reference_links:
+            pays: code pays ISO 3166-2
+            regions: code INSEE de région
+            departements: numéro de département
+            communes: le code INSEE de la commune
+            address: la Base Adresse Nationale
+            epci: celui de l’EPCI
+            carte: GeoJSON
+            annuaire_education: l’Annuaire de l’Éducation Nationale
         examples:
           title: Exemple
           prenom: "Jean"
@@ -348,15 +357,15 @@ fr:
     confirmation:
       new:
         title: 'Confirmez votre adresse électronique'
-        email_cta_html: "Avant d’effectuer votre démarche, nous avons besoin de vérifier votre adresse électronique <strong>%{email}</strong>."
-        email_guidelines_html: "Ouvrez votre boîte email, et <strong>cliquez sur le lien d’activation</strong> dans le message que vous avez reçu."
-        email_missing: "Si vous n’avez pas reçu notre message (avez-vous vérifié les indésirables ?), nous pouvons vous le renvoyer."
+        email_cta_html: "Pour activer votre compte, nous avons besoin de vérifier votre adresse électronique <strong>%{email}</strong>."
+        email_guidelines_html: "Ouvrez votre boîte email et <strong>cliquez sur le bouton d’activation</strong> dans le message que vous avez reçu."
+        email_missing: "Si vous n’avez pas reçu notre message (avez-vous vérifié les indésirables ?), nous pouvons vous le renvoyer toutes les 2 minutes."
         resent: 'Renvoyer un email de confirmation'
     invites:
       create:
-        success: "Une invitation a été envoyée à %{email}. Vous pouvez <a href=\"#\" class=\"fr-link fr-text--sm\" aria-controls=\"dossier-invites-modal-dialog\" data-fr-opened=\"false\" data-fr-js-modal-button=\"true\">inviter une autre personne</a>."
+        success: "Une invitation a été envoyée à %{email}. Vous pouvez <button class=\"fr-link fr-text--sm\" aria-controls=\"dossier-invites-modal-dialog\" data-fr-opened=\"false\">inviter une autre personne</button>."
       destroy:
-        success: "L’autorisation de %{email} vient d’être révoquée. Vous pouvez <a href=\"#\" class=\"fr-link fr-text--sm\" aria-controls=\"dossier-invites-modal-dialog\" data-fr-opened=\"false\" data-fr-js-modal-button=\"true\">inviter une autre personne</a>."
+        success: "L’autorisation de %{email} vient d’être révoquée. Vous pouvez <button class=\"fr-link fr-text--sm\" aria-controls=\"dossier-invites-modal-dialog\" data-fr-opened=\"false\">inviter une autre personne</button>."
         error: "Vous ne pouvez pas révoquer cette autorisation"
       dropdown:
         invite_to_edit: Inviter une personne à modifier ce dossier
@@ -378,12 +387,6 @@ fr:
           one: '<h3 class="fr-h6 fr-mt-2w fr-mb-1w">1 personne invitée</h3>'
           other: '<h3 class="fr-h6 fr-mt-2w fr-mb-1w">%{count} personnes invitées</h3>'
         submit_dossier_yourself: "Une fois le dossier complet, vous devrez le déposer vous-même."
-    pagination:
-      next: Suivant
-      last: Dernier
-      previous: Précédent
-      first: Premier
-      truncate: '&hellip;'
     shared:
       label:
         email: 'Adresse électronique'
@@ -486,16 +489,18 @@ fr:
         archives_notice_title: Archivage des dossiers
         archives_notice_html: |
           Ces dossiers seront supprimés lorsque leur délai de conservation dans %{app_name} (%{duration_months} mois) sera expiré.
-          <a href="%{doc_url}" rel="external noopener" target="_blank" title="Documentation sur l’archivage des dossiers">En savoir plus</a>
+          %{link}
           <br>
           Pour sauvegarder et archiver vos dossiers sur votre serveur, vous devez les télécharger.
+        archives_notice_link: En savoir plus
+        archives_notice_link_title: Documentation sur l’archivage des dossiers
       avis:
         introduction_file_explaination: "Fichier joint à la demande d’avis"
       search:
         dossier_not_in_instructor_group: "Le dossier n° %{dossier_id} de la procédure « %{procedure_libelle} » correspond à votre recherche mais il est rattaché à un autre groupe d’instructeurs."
-        deleted_dossier: "Le dossier n° %{dossier_id} de la procédure « %{procedure_libelle} » correspond à votre recherche mais il a été supprimé le %{deleted_at}. Vous pouvez retrouver sa trace dans l’"
+        deleted_dossier: "Le dossier n° %{dossier_id} de la procédure « %{procedure_libelle} » correspond à votre recherche mais il a été supprimé le %{deleted_at}. Vous pouvez retrouver sa trace dans l’"
         deleted_dossier_link: "historique des dossiers supprimés"
-        hidden_dossier: "Le dossier n° %{dossier_id} de la procédure « %{procedure_libelle} » correspond à votre recherche mais il a été placé dans la "
+        hidden_dossier: "Le dossier n° %{dossier_id} de la procédure « %{procedure_libelle} » correspond à votre recherche mais il a été placé dans la "
         hidden_dossier_link: "corbeille"
     users:
       dossiers:
@@ -517,10 +522,8 @@ fr:
           back: Retour
         merci:
           thanks: Merci !
-          dossier_success: Votre dossier a bien été déposé sur la démarche “%{libelle}”.
+          dossier_success: Votre dossier a bien été déposé sur la démarche « %{libelle} ».
           dossier_acces_html: Vous avez désormais accès à votre <strong>dossier en ligne</strong> pour suivre son traitement et échanger si besoin avec l’administration par la messagerie.
-          download_dossier: Télécharger mon dossier
-          download_attestation: Télécharger mon attestation
           acces_dossier: Accéder au dossier
           submit_dossier: Déposer un autre dossier
         show:
@@ -532,12 +535,10 @@ fr:
             dossier_number: "Dossier n° %{dossier_id}"
             created_date: "- En brouillon depuis le %{date_du_dossier}"
             submit_date: "- Déposé le %{date_du_dossier}"
-            download: "dossier-%{dossier_id}.pdf"
-            download_without_number: "dossier-DS.pdf"
           status_overview:
             status_draft: brouillon
             status_in_progress: déposé
-            en_construction_html: "Votre dossier est déposé, <strong>vous pouvez encore le modifier</strong> si besoin. Vous ne pourrez plus modifier votre dossier lorsque l’administration le passera « en instruction »."
+            en_construction_html: "Votre dossier est déposé, <strong>vous pouvez encore le modifier</strong> si besoin. Vous ne pourrez plus modifier votre dossier lorsque l’administration le passera « en instruction »."
             status_review: en instruction
             admin_review: Votre dossier est en cours d’instruction par l’administration. Vous ne pouvez plus le modifier.
             delay_title:
@@ -584,7 +585,7 @@ fr:
             label: Personnaliser la liste des dossiers
           search:
             back_to_list: "Mes dossiers"
-            result_title: "Résultat de la recherche pour « %{search_terms} »"
+            result_title: "Résultat de la recherche pour « %{search_terms} »"
             placeholder_label: "Rechercher un dossier"
             placeholder_hint: "Par n° de dossier, nom / prénom, SIRET, mots-clés…"
             placeholder_text: "Saisissez votre recherche"
@@ -646,6 +647,7 @@ fr:
           created_at: Créé le %{date}
           updated_at: modifié le %{date}
           shared_with: Dossier partagé par %{owner} avec
+          france_connect_plus_hidden: "Connectez-vous avec FranceConnect+ pour voir le détail de ce dossier."
           deleted_by_user: Mis à la corbeille le %{date} par l’usager
           deleted_by_automatic: Mis à la corbeille automatiquement le %{date} car le délai maximal de conservation a été atteint
         dossier_action:
@@ -713,8 +715,11 @@ fr:
           flash_alert: "Vous devez vous connecter ou créer un compte pour continuer."
           no_account: "Vous n’avez pas de compte"
         link_sent:
-          consult_help_page_html: Si vous voyez cette page trop souvent, <a target="_blank" rel="noopener noreferrer" href="%{href}">consultez notre aide</a>.
+          consult_help_page_html: Si vous voyez cette page trop souvent, %{link}.
+          consult_help_page_link: consultez notre aide
           email_cta_html: "Nous avons besoin de vérifier votre adresse électronique <strong>%{email}</strong>."
+          email_guidelines_html: "Ouvrez votre boîte email et <strong>cliquez sur le lien d’activation</strong> dans le message que vous avez reçu."
+          email_missing: "Si vous n’avez pas reçu notre message (avez-vous vérifié les indésirables ?), nous pouvons vous le renvoyer."
         trusted_device_renewal_notice:
           one: "Votre connexion sécurisée a bien été renouvelée. Votre navigateur est authentifié pour %{count} jour."
           other: "Votre connexion sécurisée a bien été renouvelée. Votre navigateur est authentifié pour %{count} jours."
@@ -822,6 +827,7 @@ fr:
               invalid: 'est incorrect. Saisir votre mot de passe actuel'
             password:
               blank: 'est vide. Saisir un nouveau mot de passe'
+              same_as_current: 'est identique au mot de passe actuel. Saisir un mot de passe différent'
               too_short: "est trop court. Saisir un mot de passe avec au moins 12 caractères"
               not_strong: "n’est pas assez complexe. Saisir un mot de passe plus complexe"
             password_confirmation:
@@ -897,14 +903,19 @@ fr:
         required: "Vous devez utiliser ProConnect pour vous connecter à votre espace administrateur."
         procedure_required: "Vous devez vous connecter par ProConnect pour accéder à cette démarche."
         mfa_failed: "ProConnect n’a pas pu vérifier votre double authentification. Réessayez, puis contactez le support si le problème persiste."
+      france_connect_plus:
+        another_identity: "Ce dossier est lié à une autre identité FranceConnect+ que celle avec laquelle vous êtes connecté : déconnectez-vous, puis connectez-vous avec FranceConnect+ sous l’identité du titulaire du dossier."
+        merge_another_identity: "Votre compte a des dossiers liés à une autre identité FranceConnect+ que celle avec laquelle vous êtes connecté : connectez-vous avec FranceConnect+ sous cette identité pour le fusionner avec un autre compte."
+        merge_required: "Votre compte a des dossiers sur une démarche qui exige FranceConnect+ : connectez-vous avec FranceConnect+ pour le fusionner avec un autre compte."
+        procedure_required: "Vous devez vous connecter avec FranceConnect+ pour accéder à cette démarche."
       france_connect:
         connexion: "Une erreur est survenue lors de la connexion avec FranceConnect. Veuillez réessayer."
         forbidden_html: "Seul-e-s les usagers peuvent se connecter via FranceConnect. En tant qu’instructeur ou administrateur, veuillez vous identifier avec ProConnect ou vous connecter avec votre compte %{app_name}."
         internal_error: "Une erreur est survenue lors de la connexion avec FranceConnect. Veuillez essayer un autre mode de connexion."
       siret:
-        network_error: ‘Désolé, la récupération des informations SIRET est temporairement indisponible. Veuillez réessayer dans quelques instants.’
-        not_found: ‘Nous n’avons pas trouvé d’établissement correspondant à ce numéro SIRET.’
-        unavailable_for_legal_reasons: ‘Les informations de cet établissement ne sont pas disponibles (entité non diffusible).’
+        network_error: Désolé, la récupération des informations SIRET est temporairement indisponible. Veuillez réessayer dans quelques instants.
+        not_found: Nous n’avons pas trouvé d’établissement correspondant à ce numéro SIRET.
+        unavailable_for_legal_reasons: Les informations de cet établissement ne sont pas disponibles (entité non diffusible).
       missing_range_rules: Les valeurs minimale et/ou maximale doivent être renseignées.
       invalid_range_rules: La valeur minimale doit être inférieure à la valeur maximale.
       invalid_repetition_range: La valeur minimale doit être inférieure ou égale à la valeur maximale.
@@ -1046,9 +1057,12 @@ fr:
         identity_saved: "Identité enregistrée"
       attestation:
         not_available: "L’attestation n’est pas disponible, veuillez réessayer plus tard."
+      justificatif_motivation:
+        not_available: "Le document justificatif n’est pas disponible."
+        scan_pending: "Le document justificatif est en cours d’analyse antivirus, réessayez dans quelques minutes."
       attestation_depot:
         receipt: "Attestation de dépôt"
-        description: "Ce document atteste que %{user_name} a déposé le %{date} un dossier sur la démarche « %{procedure} »."
+        description: "Ce document atteste que %{user_name} a déposé le %{date} un dossier sur la démarche « %{procedure} »."
         file_submitted_at: "Dossier déposé le"
         dossier_state: "État du dossier"
         states:
@@ -1061,6 +1075,12 @@ fr:
         generated_at: "Fait le %{date},"
         signature: "La direction de %{app_name}"
       show:
+        download_dossier:
+          link: Télécharger mon dossier (PDF)
+          filename: "dossier-%{dossier_id}.pdf"
+        download_attestation:
+          link: Télécharger mon attestation (PDF)
+          filename: Attestation
         attestation_depot:
           get_attestation_depot: "Obtenir une attestation de dépôt de dossier"
           filename: "attestation-depot_dossier-%{dossier_id}.pdf"
@@ -1078,7 +1098,7 @@ fr:
         explanation: "Vous ne pouvez plus récupérer ce dossier pour une des raisons suivantes :"
         reason_user_request: "Il a été mis à la corbeille à votre demande, puis automatiquement supprimé."
         reason_automatic: "Il a été supprimé car son délai maximal de conservation a été atteint."
-        history_link_html: "Vous pouvez retrouver l’ensemble des dossiers supprimés de votre compte (hors \"BROUILLON\") sur la page <a href=\"%{history_link}\" class=\"fr-link\">Historique des dossiers supprimés</a>."
+        history_link_html: "Vous pouvez retrouver l’ensemble des dossiers supprimés de votre compte (hors « BROUILLON ») sur la page <a href=\"%{history_link}\" class=\"fr-link\">Historique des dossiers supprimés</a>."
   instructeurs:
     dossiers:
       deleted_by_instructeur: "Le dossier a bien été supprimé de votre interface"
@@ -1097,7 +1117,7 @@ fr:
         trash: corbeille
       aasm_error_originating_state: Le dossier est déjà %{state}.
       aasm_error_awaiting_external_verification: "Les données suivantes n’ont pas encore pu être vérifiées : %{champs}. Il n’est pas possible de passer le dossier en %{state}."
-      unverified_champ: "« %{libelle} »"
+      unverified_champ: "« %{libelle} »"
       unverified_demandeur: le SIRET du demandeur
       aasm_error_annotations_no_url: Les annotations privées n’ont pas été correctement renseignées, elles sont indispensables pour rendre une décision.
       aasm_error_annotations: Les annotations privées n’ont pas été correctement renseignées, elles sont indispensables pour rendre une décision. <a href="%{url}">Modifier les annotations</a>.
@@ -1119,7 +1139,7 @@ fr:
       unspecified_champs_group: Formulaire usager
       unspecified_annotations_group: Annotations privées
       add_justificatif: Ajouter un justificatif (facultatif)
-      motivation_missing_error: « Motivation » doit être rempli
+      motivation_missing_error: « Motivation » doit être rempli
     avis:
       revoquer:
         revoked: "%{email} ne peut plus donner son avis sur ce dossier."
@@ -1153,8 +1173,12 @@ fr:
       auto_archive_on: sera clôturée le
     jetons:
       index:
-        api_entreprise_description_html: "%{app_name} utilise <a target=\"_blank\" rel=\"noopener\" title=\"En savoir plus sur API Entreprise — Nouvel onglet\" href=\"https://entreprise.api.gouv.fr/\">API Entreprise</a> qui permet de récupérer les informations administratives des entreprises et des associations.<br />Si vous avez besoin d’informations complémentaires, vous pouvez demander votre propre habilitation API Entreprise en cliquant sur le lien suivant <a target=\"_blank\" rel=\"noopener\" title=\"Demander une habilitation API Entreprise — Nouvel onglet\" href=\"https://www.data.gouv.fr/dataservices/api-entreprise\">https://www.data.gouv.fr/dataservices/api-entreprise</a>."
-        api_particulier_description_html: "%{app_name} utilise <a target=\"_blank\" rel=\"noopener\" title=\"En savoir plus sur API Particulier — Nouvel onglet\" href=\"https://particulier.api.gouv.fr/\">API Particulier</a> qui permet d’accéder aux données familiales (CAF ou MSA), au statut étudiant boursier, au statut allocation d’éducation de l’enfant handicapé (AEEH), au statut allocation adulte handicapé (AAH), et au statut d’allocation de rentrée scolaire (ARS).<br />Pour en bénéficier, demandez une habilitation API Particulier en cliquant sur le lien suivant <a target=\"_blank\" rel=\"noopener\" title=\"Demander une habilitation API Particulier — Nouvel onglet\" href=\"https://datapass.api.gouv.fr/formulaires/api-particulier-demarche-numerique/demande/nouveau\">https://datapass.api.gouv.fr/formulaires/api-particulier-demarche-numerique/demande/nouveau</a>."
+        api_entreprise_description_html: "%{app_name} utilise %{api_link} qui permet de récupérer les informations administratives des entreprises et des associations.<br />Si vous avez besoin d’informations complémentaires, vous pouvez demander votre propre habilitation API Entreprise en cliquant sur le lien suivant %{habilitation_link}."
+        api_particulier_description_html: "%{app_name} utilise %{api_link} qui permet d’accéder aux données familiales (CAF ou MSA), au statut étudiant boursier, au statut allocation d’éducation de l’enfant handicapé (AEEH), au statut allocation adulte handicapé (AAH), et au statut d’allocation de rentrée scolaire (ARS).<br />Pour en bénéficier, demandez une habilitation API Particulier en cliquant sur le lien suivant %{habilitation_link}."
+        api_entreprise_link_title: En savoir plus sur API Entreprise
+        api_entreprise_habilitation_title: Demander une habilitation API Entreprise
+        api_particulier_link_title: En savoir plus sur API Particulier
+        api_particulier_habilitation_title: Demander une habilitation API Particulier
   france_connect:
     choose_email:
       intro_html: "Votre compte FranceConnect utilise <span class='fr-badge fr-badge--info fr-badge--no-icon fr-badge--lowercase'>%{email}</span> comme email de contact."
@@ -1177,7 +1201,6 @@ fr:
       button_merge: Fusionner les comptes
       title_fill_in_email: Donnez-nous alors l’adresse électronique que %{application_name} utilisera pour vous contacter
       button_use_this_email: Utiliser cette adresse électronique
-      link_confirm_by_email: Confirmer mon compte par email
     flash:
       confirmation_mail_sent: "Nous venons de vous envoyer le mail de confirmation, veuillez cliquer sur le lien contenu dans ce mail pour fusionner vos comptes"
       confirmation_mail_resent: "Le lien de confirmation a expiré. Un nouveau lien de confirmation vous a été envoyé par email."
@@ -1287,7 +1310,7 @@ fr:
   editable_champ:
     repetition_component:
       deleted: '[%{row_number}] %{libelle} supprimé'
-      add: 'Ajouter un élément à « %{libelle} »'
+      add: 'Ajouter un élément à « %{libelle} »'
       expand_all: 'Déplier tous les éléments'
       collapse_all: 'Replier tous les éléments'
       max_reached: "Vous ne pouvez plus ajouter d’éléments supplémentaires car la limite est de %{max} élément(s) au maximum. Pour ajouter un autre élément, vous devez d’abord en supprimer un."

@@ -13,4 +13,8 @@ describe 'Content-Security-Policy header', type: :request do
   it 'only lets a <base> tag point to us' do
     expect(directives['base-uri']).to eq(["'self'"])
   end
+
+  it 'only lets plugins load from us and the storage proxies' do
+    expect(directives['object-src']).to contain_exactly("'self'", "ds-proxy.test", "ds-proxy-alternate.test")
+  end
 end

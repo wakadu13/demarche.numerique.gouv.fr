@@ -27,8 +27,13 @@ describe 'users/sessions/new', type: :view do
       expect(rendered).to have_button('Se connecter')
     end
 
-    it 'renders FranceConnect login button' do
+    it 'renders FranceConnect login button, with the wording FranceConnect requires above it' do
       expect(rendered).to have_css('.france-connect-login')
+      expect(rendered).to have_text('FranceConnect est la solution proposée par l’État pour sécuriser et simplifier la connexion à vos services en ligne.')
+    end
+
+    it 'does not render FranceConnect+ login button by default' do
+      expect(rendered).not_to have_css('.fr-connect--plus')
     end
 
     it 'does not render ProConnect login button by default' do
@@ -42,6 +47,23 @@ describe 'users/sessions/new', type: :view do
         expect(rendered).to have_css('.pro-connect-login')
         expect(rendered).to have_text('Tous les ministères et opérateurs peuvent l’utiliser à ce jour.')
       end
+    end
+  end
+
+  context 'when FranceConnect+ is enabled' do
+    before do
+      allow(FranceConnectService).to receive(:enabled?).and_return(true)
+      allow(FranceConnectPlusService).to receive(:enabled?).and_return(true)
+      render
+    end
+
+    it 'renders the FranceConnect+ login button below the FranceConnect one' do
+      expect(rendered).to have_link('S’identifier avec FranceConnect', href: '/france_connect_plus', class: 'fr-connect--plus')
+      expect(Capybara.string(rendered).all('a.fr-connect').map { it[:href] }).to eq(['/france_connect', '/france_connect_plus'])
+    end
+
+    it 'puts the wording FranceConnect+ requires above its button' do
+      expect(rendered).to have_text('FranceConnect+ est la solution proposée par l’État pour renforcer la sécurité de vos services en ligne les plus sensibles.')
     end
   end
 

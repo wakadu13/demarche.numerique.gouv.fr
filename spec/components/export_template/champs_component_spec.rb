@@ -13,7 +13,7 @@ describe ExportTemplate::ChampsComponent, type: :component do
       { type: :repetition, mandatory: true, stable_id: 7, libelle: "Amis", children: [{ type: 'text', libelle: 'Prénom', stable_id: 8 }] },
     ]
   end
-  let(:component) { described_class.new("Champs publics", export_template, procedure.all_revisions_type_de_champs(parent: nil, with_header_section: true)) }
+  let(:component) { described_class.new("Champs publics", export_template, procedure.aggregated_type_de_champs.public_root_type_de_champs) }
   before { render_inline(component).to_html }
 
   it 'renders champs within fieldset' do
@@ -22,5 +22,24 @@ describe ExportTemplate::ChampsComponent, type: :component do
     expect(page).to have_unchecked_field "Commune"
     expect(page).to have_unchecked_field "Siret"
     expect(page).to have_unchecked_field "(Bloc répétable Amis) – Prénom"
+  end
+
+  context 'with header sections' do
+    let(:public_type_de_champs) do
+      [
+        { type: :header_section, level: 2, libelle: 'Première partie' },
+        { type: :text, libelle: 'a' },
+        { type: :header_section, level: 3, libelle: 'Sous-partie' },
+        { type: :text, libelle: 'b' },
+        { type: :header_section, level: 1, libelle: 'Seconde partie' },
+        { type: :text, libelle: 'c' },
+      ]
+    end
+
+    it 'splits the champs on the ones at the top of the tree, whatever the level they declare' do
+      sections = component.sections.map { [it[:libelle], it[:columns].flatten.map(&:libelle)] }
+
+      expect(sections).to eq([['Première partie', ['a', 'b']], ['Seconde partie', ['c']]])
+    end
   end
 end

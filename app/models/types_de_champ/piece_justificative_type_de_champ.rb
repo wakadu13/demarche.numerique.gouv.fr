@@ -26,7 +26,7 @@ class TypesDeChamp::PieceJustificativeTypeDeChamp < TypeDeChamp
 
   include AddressableColumnConcern
 
-  def estimated_fill_duration(revision)
+  def estimated_fill_duration
     FILL_DURATION_LONG
   end
 
@@ -98,13 +98,6 @@ class TypesDeChamp::PieceJustificativeTypeDeChamp < TypeDeChamp
     else
       FILE_MAX_SIZE
     end
-  end
-
-  def allowed_extensions
-    allowed_content_types
-      .filter_map { |mime| MiniMime.lookup_by_content_type(mime)&.extension }
-      .uniq
-      .map { |ext| ".#{ext}" }
   end
 
   def allowed_content_types

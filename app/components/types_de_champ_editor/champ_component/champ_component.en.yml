@@ -19,7 +19,6 @@ en:
   max_number_label: "maximum value"
   birthdate_label: "This field is a birth date"
   birthdate_hint: "The date must be between January 1st, 1900 and today"
-  numeric_type_champ_locked_hint: "This field is used for routing or determining the eligibility of applications; you cannot change this setting."
   prefill_fc_birthdate_label: "Prefill with FranceConnect birth date"
   prefill_fc_locked_hint: "Another date field already uses this option. Only one date field per procedure can be prefilled by FranceConnect."
   prefill_fc_hint: "The field will be prefilled with the birth date of the user connected via FranceConnect who creates the dossier. The value remains editable."
@@ -28,7 +27,7 @@ en:
   start_date_label: "start date"
   end_date_label: "end date"
   procedures_limit_label: "Limit to specific procedures"
-  procedures_limit_notice_html: "Only dossiers <strong>submitted by the user themselves</strong> will be proposed, including their expired dossiers (their “drafts” and the ones they deleted will not be proposed)."
+  procedures_limit_notice_html: "Only dossiers <strong>submitted by the user themselves</strong> will be proposed, including their expired dossiers (their ‘drafts’ and the ones they deleted will not be proposed)."
   limit_repetitions_legend: "Limit the number of items"
   limit_repetitions_label: "Limit the number of items the user can add"
   min_repetitions_label: "Minimum number of items"
@@ -43,7 +42,7 @@ en:
   prefilled_referentiel: "Prefilled field (referential)"
   move_up_title: "Move the field up"
   move_down_title: "Move the field down"
-  confirm_prefilled_removal: "You have configured a prefilling of this field from the referential data of the field « %{libelle} ». Are you sure you want to delete it?"
+  confirm_prefilled_removal: "You have configured a prefilling of this field from the referential data of the field ‘%{libelle}’. Are you sure you want to delete it?"
   confirm_removal: "Are you sure you want to delete this field?"
   delete_title: "Delete the field"
   delete_label: "Delete"
@@ -51,6 +50,8 @@ en:
   routing_link: "routing"
   used_for_ineligibilite_html: "used for\n%{link}"
   ineligibilite_link: "dossier eligibility"
+  used_for_referentiel_html: "used by\n%{link}"
+  referentiel_link: "an advanced reference dataset"
   layers:
     cadastres: Cadastres
     rpg: RPG

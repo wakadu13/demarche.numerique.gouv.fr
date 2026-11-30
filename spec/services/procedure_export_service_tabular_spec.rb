@@ -305,5 +305,186 @@ describe ProcedureExportService do
         expect(repetition_sheet.data.size).to eq 4
       end
     end
+
+    describe 'Repetitions in the Dossiers sheet' do
+      let(:child_libelle) { 'Champ répétable – child second champ' }
+      let(:export_template) { create(:export_template, kind:, exported_columns:, repetition_layout: 'inline', groupe_instructeur: procedure.defaut_groupe_instructeur) }
+      let(:exported_columns) do
+        [
+          ExportedColumn.new(libelle: 'first champ', column: procedure.find_column(label: 'first champ')),
+          ExportedColumn.new(libelle: child_libelle, column: procedure.find_column(label: child_libelle)),
+        ]
+      end
+
+      before { create(:dossier, :en_instruction, :with_populated_champs, :with_individual, procedure:) }
+
+      it 'has no sheet for the repetition' do
+        expect(subject.sheets.map(&:name)).to eq(['Dossiers', 'Etablissements', 'Avis'])
+      end
+
+      it 'flattens the repetition in the Dossiers sheet' do
+        expect(dossiers_sheet.headers).to eq(['first champ', "#{child_libelle} [1]", "#{child_libelle} [2]"])
+      end
+    end
+  end
+
+  describe 'to_ods' do
+    include ZipHelpers
+
+    let(:child_libelle) { 'Champ répétable – child second champ' }
+    let(:exported_columns) do
+      [
+        ExportedColumn.new(libelle: 'first champ', column: procedure.find_column(label: 'first champ')),
+        ExportedColumn.new(libelle: child_libelle, column: procedure.find_column(label: child_libelle)),
+      ]
+    end
+    let(:export_template) { create(:export_template, kind: 'ods', exported_columns:, repetition_layout:, groupe_instructeur: procedure.defaut_groupe_instructeur) }
+    let(:content) { service.to_ods.open { read_zip_file_content(it.path, 'content.xml').force_encoding('UTF-8') } }
+
+    before { create(:dossier, :en_instruction, :with_populated_champs, :with_individual, procedure:) }
+
+    context 'in the Dossiers sheet' do
+      let(:repetition_layout) { 'inline' }
+
+      it 'flattens the repetition without a sheet for it' do
+        expect(content).to include("#{child_libelle} [2]")
+        expect(content).not_to include('table:name="(7)')
+      end
+    end
+
+    context 'in a separate sheet' do
+      let(:repetition_layout) { 'sheet' }
+
+      it 'keeps a sheet for the repetition' do
+        expect(content).to include('table:name="(7)')
+        expect(content).not_to include("#{child_libelle} [1]")
+      end
+    end
+  end
+
+  describe 'to_csv' do
+    let(:export_template) { create(:export_template, kind: 'csv', exported_columns:, groupe_instructeur: procedure.defaut_groupe_instructeur) }
+    let(:csv) { service.to_csv.open { |f| CSV.read(f.path, headers: true) } }
+    let(:bloc) { procedure.active_revision.public_root_type_de_champs.find(&:repetition?) }
+    let(:child_libelle) { 'Champ répétable – child second champ' }
+
+    before do
+      create(:dossier, :en_instruction, :with_populated_champs, :with_individual, procedure:)
+      dossier = create(:dossier, :en_instruction, :with_populated_champs, :with_individual, procedure:)
+      dossier.repetition_remove_row(bloc, dossier.project_champ(bloc).row_ids.last, updated_by: 'test')
+    end
+
+    context 'with a checked child column' do
+      let(:exported_columns) do
+        [
+          ExportedColumn.new(libelle: 'first champ', column: procedure.find_column(label: 'first champ')),
+          ExportedColumn.new(libelle: child_libelle, column: procedure.find_column(label: child_libelle)),
+        ]
+      end
+
+      it 'flattens the repetition in the single sheet' do
+        expect(csv.headers).to eq(['first champ', "#{child_libelle} [1]", "#{child_libelle} [2]"])
+      end
+
+      it 'leaves the cells of the missing rows empty' do
+        expect(csv.map { it["#{child_libelle} [2]"] }).to contain_exactly('text', nil)
+      end
+    end
+
+    context 'with a maximum number of rows set by the administrateur' do
+      let(:repetition_limits) { { limit_repetitions: true, max_repetitions: 3 } }
+      let(:public_type_de_champs) do
+        [
+          { type: :text, libelle: 'first champ', stable_id: 1 },
+          {
+            type: :repetition, stable_id: 7, libelle: 'Champ répétable', **repetition_limits, children:
+            [
+              { type: 'text', libelle: 'child first champ', stable_id: 8 },
+              { type: 'text', libelle: 'child second champ', stable_id: 9 },
+            ],
+          },
+        ]
+      end
+      let(:exported_columns) { [ExportedColumn.new(libelle: child_libelle, column: procedure.find_column(label: child_libelle))] }
+      let(:repetition_headers) { csv.headers.grep(/\A#{child_libelle} \[/) }
+
+      it 'exports as many columns as the maximum' do
+        expect(repetition_headers).to eq((1..3).map { "#{child_libelle} [#{it}]" })
+      end
+
+      context 'when a dossier has more rows than the maximum' do
+        let(:repetition_limits) { { limit_repetitions: true, max_repetitions: 1 } }
+
+        it 'keeps every row' do
+          expect(repetition_headers).to eq(["#{child_libelle} [1]", "#{child_libelle} [2]"])
+        end
+      end
+
+      context 'with only a minimum' do
+        let(:repetition_limits) { { mandatory: true, limit_repetitions: true, min_repetitions: 1 } }
+
+        it 'exports as many columns as the largest dossier' do
+          expect(repetition_headers).to eq(["#{child_libelle} [1]", "#{child_libelle} [2]"])
+        end
+      end
+
+      context 'when the maximum was lowered in a later revision' do
+        let(:procedure) { create(:procedure, :published, public_type_de_champs:, for_individual:, instructeurs: [instructeur]) }
+        let(:repetition_limits) { { limit_repetitions: true, max_repetitions: 5 } }
+
+        before do
+          procedure.draft_revision.find_and_ensure_exclusive_use(7).update!(max_repetitions: 3)
+          procedure.publish_revision!(procedure.administrateurs.first)
+        end
+
+        it 'exports as many columns as the highest maximum' do
+          expect(repetition_headers).to eq((1..5).map { "#{child_libelle} [#{it}]" })
+        end
+      end
+
+      context 'when the limit was removed in a later revision' do
+        let(:procedure) { create(:procedure, :published, public_type_de_champs:, for_individual:, instructeurs: [instructeur]) }
+        let(:repetition_limits) { { limit_repetitions: true, max_repetitions: 5 } }
+
+        before do
+          procedure.draft_revision.find_and_ensure_exclusive_use(7).update!(limit_repetitions: false)
+          procedure.publish_revision!(procedure.administrateurs.first)
+        end
+
+        it 'exports as many columns as the largest dossier' do
+          expect(repetition_headers).to eq(["#{child_libelle} [1]", "#{child_libelle} [2]"])
+        end
+      end
+    end
+
+    context 'without checked child column' do
+      let(:exported_columns) { [ExportedColumn.new(libelle: 'first champ', column: procedure.find_column(label: 'first champ'))] }
+
+      it 'exports no repetition column' do
+        expect(csv.headers).to eq(['first champ'])
+      end
+    end
+
+    context 'without export template' do
+      let(:export_template) { nil }
+
+      it 'exports no repetition column' do
+        expect(csv.headers.grep(/child/)).to be_empty
+      end
+    end
+
+    context 'with a repetition in the private annotations' do
+      let(:procedure) do
+        create(:procedure, for_individual:, instructeurs: [instructeur],
+          public_type_de_champs: [{ type: :text, libelle: 'first champ', stable_id: 1 }],
+          private_type_de_champs: [{ type: :repetition, libelle: 'Suivi', stable_id: 40, children: [{ type: :text, libelle: 'Étape', stable_id: 41 }] }])
+      end
+      let(:bloc) { procedure.active_revision.private_root_type_de_champs.find(&:repetition?) }
+      let(:exported_columns) { [ExportedColumn.new(libelle: 'Suivi – Étape', column: procedure.find_column(label: 'Suivi – Étape'))] }
+
+      it 'flattens it too' do
+        expect(csv.headers).to eq(['Suivi – Étape [1]'])
+      end
+    end
   end
 end

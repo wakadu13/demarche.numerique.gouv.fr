@@ -295,6 +295,7 @@ class Instructeur < ApplicationRecord
     old_instructeur.commentaires.update_all(instructeur_id: id)
     old_instructeur.bulk_messages.update_all(instructeur_id: id)
     old_instructeur.rdvs.update_all(instructeur_id: id)
+    old_instructeur.batch_operations.update_all(instructeur_id: id)
     # instructeur_id is a legacy column (exports are now owned through the
     # polymorphic user_profile), but its foreign key would abort the merge
     Export.where(instructeur: old_instructeur).update_all(instructeur_id: id)
@@ -334,6 +335,10 @@ class Instructeur < ApplicationRecord
 
   def groupe_instructeur_options_for(procedure)
     groupe_instructeurs.where(procedure:).pluck(:label, :id)
+  end
+
+  def groupe_instructeur_ids_for(procedure)
+    unordered_groupe_instructeurs.where(procedure:).ids
   end
 
   def feature_enabled?(feature)

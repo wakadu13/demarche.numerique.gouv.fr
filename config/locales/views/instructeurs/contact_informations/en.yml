@@ -1,0 +1,10 @@
+en:
+  instructeurs:
+    contact_informations:
+      edit:
+        heading: Edit contact information
+      heading:
+        agency: Agency
+        title: Contact
+      new:
+        heading: Contact information

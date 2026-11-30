@@ -4,7 +4,7 @@ class Champs::RepetitionChamp < ChampData
   delegate :libelle_for_export, :limit_repetitions?, to: :type_de_champ
 
   def row_libelle
-    children_types = dossier.revision.children_of(type_de_champ)
+    children_types = type_de_champ.flat_children
     if children_types.size == 1
       children_types.first.libelle
     else
@@ -17,15 +17,24 @@ class Champs::RepetitionChamp < ChampData
   end
 
   def row_ids
-    dossier.repetition_row_ids(type_de_champ)
+    rows.map(&:id)
   end
 
-  def add_row(updated_by:)
-    dossier.repetition_add_row(type_de_champ, updated_by:)
+  def add_row(updated_by:, prefilled_by: nil)
+    dossier.repetition_add_row(type_de_champ, updated_by:, prefilled_by:)
   end
 
   def remove_row(row_id, updated_by:)
     dossier.repetition_remove_row(type_de_champ, row_id, updated_by:)
+  end
+
+  # A row created by a prefill records the public_id of its source champ.
+  def mark_prefilled_by!(champ)
+    update!(prefilled_original_value: { 'prefilled_by' => champ.public_id })
+  end
+
+  def prefilled_by
+    prefilled_original_value&.dig('prefilled_by')
   end
 
   def focusable_input_id(attribute = :value)
@@ -45,8 +54,7 @@ class Champs::RepetitionChamp < ChampData
   end
 
   def max_reached?
-    return false if !type_de_champ.limit_repetitions?
-    return false if type_de_champ.max_repetitions.blank?
+    return false if !type_de_champ.max_repetitions?
     row_ids.count >= type_de_champ.max_repetitions.to_i
   end
 
@@ -77,7 +85,7 @@ class Champs::RepetitionChamp < ChampData
   end
 
   def validate_repetition_max
-    return if !type_de_champ.limit_repetitions? || type_de_champ.max_repetitions.blank?
+    return if !type_de_champ.max_repetitions?
 
     max = type_de_champ.max_repetitions.to_i
     errors.add(:value, :repetition_too_many, max:, libelle: type_de_champ.libelle) if row_ids.count > max
