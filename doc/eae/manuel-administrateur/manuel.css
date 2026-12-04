@@ -1,0 +1,400 @@
+/* Manuel administrateur de la démarche « Intégration EAE » : mise en page A4
+   pour WeasyPrint (voir LISEZMOI.md). */
+
+@font-face {
+  font-family: Marianne;
+  src: url("../../../app/assets/fonts/marianne-regular.ttf");
+  font-weight: 400;
+  font-style: normal;
+}
+@font-face {
+  font-family: Marianne;
+  src: url("../../../app/assets/fonts/marianne-bold.ttf");
+  font-weight: 700;
+  font-style: normal;
+}
+@font-face {
+  font-family: Marianne;
+  src: url("../../../app/assets/fonts/marianne-regular-italic.woff2");
+  font-weight: 400;
+  font-style: italic;
+}
+
+:root {
+  --bleu: #000091;
+  --bleu-clair: #f5f5fe;
+  --bleu-trait: #6a6af4;
+  --rouge: #ce0500;
+  --rouge-clair: #fef4f4;
+  --vert: #18753c;
+  --vert-clair: #f2faf4;
+  --gris: #666666;
+  --gris-trait: #dddddd;
+  --texte: #161616;
+}
+
+@page {
+  size: A4;
+  margin: 22mm 20mm 24mm 20mm;
+
+  @bottom-left {
+    content: "Intégration EAE – manuel de l’administrateur";
+    font: 8pt Marianne, sans-serif;
+    color: #666666;
+  }
+  @bottom-right {
+    content: counter(page) " / " counter(pages);
+    font: 8pt Marianne, sans-serif;
+    color: #666666;
+  }
+}
+
+@page couverture {
+  margin: 0;
+  @bottom-left { content: none; }
+  @bottom-right { content: none; }
+}
+
+html {
+  font-family: Marianne, sans-serif;
+  font-size: 10pt;
+  line-height: 1.5;
+  color: var(--texte);
+  hyphens: auto;
+}
+
+body {
+  margin: 0;
+}
+
+/* Couverture */
+
+.couverture {
+  page: couverture;
+  height: 297mm;
+  box-sizing: border-box;
+  padding: 60mm 22mm 20mm;
+  background: var(--bleu);
+  color: white;
+  break-after: page;
+  position: relative;
+}
+.couverture .surtitre {
+  font-size: 12pt;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  margin: 0 0 6mm;
+}
+.couverture h1 {
+  font-size: 30pt;
+  line-height: 1.15;
+  margin: 0 0 10mm;
+  color: white;
+  border: none;
+}
+.couverture .sous-titre {
+  font-size: 15pt;
+  line-height: 1.35;
+  margin: 0;
+  max-width: 150mm;
+}
+.couverture .pied {
+  position: absolute;
+  left: 22mm;
+  right: 22mm;
+  bottom: 20mm;
+  font-size: 9pt;
+  border-top: 1px solid rgba(255, 255, 255, 0.5);
+  padding-top: 4mm;
+}
+.couverture .pied p {
+  margin: 0 0 1.5mm;
+}
+
+/* Sommaire */
+
+nav.sommaire {
+  break-after: page;
+}
+nav.sommaire ol {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+nav.sommaire > ol > li {
+  margin: 0 0 2.5mm;
+  font-weight: 700;
+}
+nav.sommaire ol ol {
+  margin: 1.5mm 0 0 7mm;
+}
+nav.sommaire ol ol li {
+  font-weight: 400;
+  margin: 0 0 1mm;
+}
+nav.sommaire a {
+  color: var(--texte);
+  text-decoration: none;
+}
+nav.sommaire a::after {
+  content: leader(".") target-counter(attr(href), page);
+}
+
+/* Titres */
+
+h1,
+h2,
+h3,
+h4 {
+  color: var(--bleu);
+  line-height: 1.25;
+  break-after: avoid;
+  hyphens: manual;
+}
+h1 {
+  font-size: 20pt;
+  margin: 0 0 6mm;
+  padding-bottom: 2mm;
+  border-bottom: 2px solid var(--bleu);
+}
+section.chapitre {
+  break-before: page;
+}
+section.chapitre > h1 .numero {
+  display: block;
+  font-size: 10pt;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--gris);
+  margin-bottom: 1mm;
+}
+h2 {
+  font-size: 14pt;
+  margin: 8mm 0 3mm;
+}
+h3 {
+  font-size: 11.5pt;
+  margin: 6mm 0 2mm;
+}
+h4 {
+  font-size: 10pt;
+  margin: 4mm 0 1.5mm;
+  color: var(--texte);
+}
+
+p {
+  margin: 0 0 2.5mm;
+  orphans: 3;
+  widows: 3;
+}
+
+a {
+  color: var(--bleu);
+}
+
+ul,
+ol {
+  margin: 0 0 3mm;
+  padding-left: 6mm;
+}
+li {
+  margin: 0 0 1mm;
+}
+
+strong {
+  font-weight: 700;
+}
+
+/* Libellés de l’interface : on les reconnaît à l’écran */
+
+.ui {
+  font-weight: 700;
+  color: var(--bleu);
+}
+
+code,
+.code {
+  font-family: "DejaVu Sans Mono", monospace;
+  font-size: 8.5pt;
+  background: #f0f0f0;
+  padding: 0 0.5mm;
+  border-radius: 1mm;
+  hyphens: none;
+  white-space: nowrap;
+}
+table.valeurs code {
+  white-space: normal;
+  background: none;
+  padding: 0;
+}
+pre {
+  font-family: "DejaVu Sans Mono", monospace;
+  font-size: 7.5pt;
+  background: #f0f0f0;
+  padding: 2mm 3mm;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+ol.colonnes {
+  columns: 3;
+  break-inside: avoid;
+  font-size: 9pt;
+}
+.couverture,
+th,
+td:first-child {
+  hyphens: manual;
+}
+td:first-child {
+  min-width: 28mm;
+}
+
+/* Étapes numérotées */
+
+ol.etapes {
+  list-style: none;
+  counter-reset: etape;
+  padding-left: 0;
+}
+ol.etapes > li {
+  counter-increment: etape;
+  position: relative;
+  padding-left: 9mm;
+  margin-bottom: 2mm;
+  break-inside: avoid;
+}
+ol.etapes > li::before {
+  content: counter(etape);
+  position: absolute;
+  left: 0;
+  top: 0.2mm;
+  width: 6mm;
+  height: 6mm;
+  line-height: 6mm;
+  border-radius: 50%;
+  background: var(--bleu);
+  color: white;
+  font-weight: 700;
+  font-size: 8.5pt;
+  text-align: center;
+}
+
+/* Encadrés */
+
+.encadre {
+  margin: 3mm 0 4mm;
+  padding: 3mm 4mm 1mm;
+  border-left: 3px solid var(--bleu-trait);
+  background: var(--bleu-clair);
+  break-inside: avoid;
+}
+.encadre > .titre {
+  font-weight: 700;
+  margin-bottom: 1.5mm;
+}
+.encadre.attention {
+  border-left-color: var(--rouge);
+  background: var(--rouge-clair);
+}
+.encadre.attention > .titre {
+  color: var(--rouge);
+}
+.encadre.reflexe {
+  border-left-color: var(--vert);
+  background: var(--vert-clair);
+}
+.encadre.reflexe > .titre {
+  color: var(--vert);
+}
+
+/* Figures */
+
+figure {
+  margin: 3mm 0 5mm;
+  break-inside: avoid;
+}
+figure img {
+  display: block;
+  max-width: 100%;
+  max-height: 120mm;
+  margin: 0 auto;
+  border: 1px solid var(--gris-trait);
+}
+figure.etroite img {
+  max-width: 120mm;
+}
+figcaption {
+  font-size: 8.5pt;
+  color: var(--gris);
+  margin-top: 1.5mm;
+  text-align: center;
+  font-style: italic;
+}
+
+/* Tableaux */
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 2mm 0 5mm;
+  font-size: 9pt;
+  break-inside: auto;
+}
+thead {
+  display: table-header-group;
+}
+tr {
+  break-inside: avoid;
+}
+th,
+td {
+  text-align: left;
+  vertical-align: top;
+  padding: 1.8mm 2.5mm;
+  border-bottom: 1px solid var(--gris-trait);
+}
+th {
+  background: var(--bleu-clair);
+  color: var(--bleu);
+  font-weight: 700;
+}
+
+/* Liste de contrôle */
+
+ul.controle {
+  list-style: none;
+  padding-left: 0;
+}
+ul.controle > li {
+  position: relative;
+  padding-left: 7mm;
+  margin-bottom: 1.5mm;
+  break-inside: avoid;
+}
+ul.controle > li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 1mm;
+  width: 3.2mm;
+  height: 3.2mm;
+  border: 1.2px solid var(--bleu);
+  border-radius: 0.6mm;
+}
+
+/* Glossaire */
+
+dl.glossaire dt {
+  font-weight: 700;
+  color: var(--bleu);
+  margin-top: 2mm;
+  break-after: avoid;
+}
+dl.glossaire dd {
+  margin: 0 0 1mm 6mm;
+}
+
+.petit {
+  font-size: 8.5pt;
+  color: var(--gris);
+}

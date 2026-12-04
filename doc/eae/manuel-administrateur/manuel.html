@@ -1,0 +1,849 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <title>Intégration EAE – manuel de l’administrateur</title>
+  <meta name="author" content="École de l’air et de l’espace">
+  <meta name="description" content="Manuel de l’administrateur de la démarche « Intégration à l’École de l’air et de l’espace » sur démarche numérique">
+  <link rel="stylesheet" href="manuel.css">
+</head>
+<body>
+<!-- Source du manuel : modifiez ce fichier, puis régénérez le PDF (voir LISEZMOI.md). -->
+
+<section class="couverture">
+  <p class="surtitre">Démarche numérique · École de l’air et de l’espace</p>
+  <h1>Intégration à l’École de l’air et de l’espace</h1>
+  <p class="sous-titre">Manuel de l’administrateur de la démarche : préparer, publier, suivre et clore une campagne d’intégration</p>
+  <div class="pied">
+    <p>Version du 30 novembre 2026, pour la démarche créée par le générateur de l’école.</p>
+    <p>Les captures d’écran viennent d’une instance de démonstration : les noms et adresses qui y figurent sont fictifs.</p>
+  </div>
+</section>
+
+<nav class="sommaire">
+<h1>Sommaire</h1>
+<ol>
+<li><a href="#ch1">Chapitre 1 – Avant de commencer</a>
+<ol>
+<li><a href="#ch1-manuel">Ce manuel</a></li>
+<li><a href="#ch1-roles">Qui fait quoi</a></li>
+<li><a href="#ch1-demarche">La démarche en bref</a></li>
+<li><a href="#ch1-campagne">Le déroulé d’une campagne</a></li>
+</ol></li>
+<li><a href="#ch2">Chapitre 2 – Faire créer la démarche</a>
+<ol>
+<li><a href="#ch2-infos">Ce qu’il faut lui donner</a></li>
+<li><a href="#ch2-contenu">Ce que le générateur a déjà réglé</a></li>
+</ol></li>
+<li><a href="#ch3">Chapitre 3 – Préparer la démarche avant de la publier</a>
+<ol>
+<li><a href="#ch3-dpd">Lancer d’abord la validation par le DPD</a></li>
+<li><a href="#ch3-acces">Retrouver la démarche</a></li>
+<li><a href="#ch3-tableau">Le tableau de bord</a></li>
+<li><a href="#ch3-service">Le service</a></li>
+<li><a href="#ch3-equipes">Les équipes et les instructeurs</a></li>
+<li><a href="#ch3-admin">Ajouter un second administrateur</a></li>
+<li><a href="#ch3-donnees">Vérifier la tuile Présentation</a></li>
+<li><a href="#ch3-formulaire">Relire le formulaire et les annotations privées</a></li>
+<li><a href="#ch3-courriels">Les courriels</a></li>
+<li><a href="#ch3-tester">Tester la démarche</a></li>
+</ol></li>
+<li><a href="#ch4">Chapitre 4 – Publier</a>
+</li>
+<li><a href="#ch5">Chapitre 5 – Pendant la campagne</a>
+<ol>
+<li><a href="#ch5-liens">Envoyer les liens de dépôt</a></li>
+<li><a href="#ch5-candidat">Ce que voit le candidat</a></li>
+<li><a href="#ch5-suivi">Suivre les dossiers</a></li>
+<li><a href="#ch5-modifier">Modifier la démarche publiée</a></li>
+</ol></li>
+<li><a href="#ch6">Chapitre 6 – Instruction, clôture, exports et décisions</a>
+<ol>
+<li><a href="#ch6-consignes">Les consignes d’instruction</a></li>
+<li><a href="#ch6-cloture">La date limite et la clôture</a></li>
+<li><a href="#ch6-exports">Exporter</a></li>
+<li><a href="#ch6-decision">Décider</a></li>
+<li><a href="#ch6-integration">Le jour de l’intégration</a></li>
+</ol></li>
+<li><a href="#ch7">Chapitre 7 – Données personnelles et conservation</a>
+<ol>
+<li><a href="#ch7-delais">Ce que la plateforme supprime, et quand</a></li>
+<li><a href="#ch7-vous">Ce qui dépend de vous</a></li>
+<li><a href="#ch7-protections">Les protections déjà en place</a></li>
+</ol></li>
+<li><a href="#ch8">Chapitre 8 – Préparer la promotion suivante</a>
+<ol>
+<li><a href="#ch8-regenerer">Générer une nouvelle démarche plutôt que cloner</a></li>
+<li><a href="#ch8-revue">La revue annuelle</a></li>
+</ol></li>
+<li><a href="#ch9">Chapitre 9 – Limites connues et questions fréquentes</a>
+<ol>
+<li><a href="#ch9-limites">Ce que la plateforme ne permet pas</a></li>
+<li><a href="#ch9-faq">Questions fréquentes</a></li>
+</ol></li>
+<li><a href="#annexes">Pièces, fichiers et colonnes</a>
+<ol>
+<li><a href="#annexe-0">Les concours et les durées de scolarité</a></li>
+<li><a href="#annexe-a">A. Les pièces demandées</a></li>
+<li><a href="#annexe-b">B. Les fichiers de l’archive des pièces</a></li>
+<li><a href="#annexe-c">C. Les colonnes du tableur pour le SIRH</a></li>
+<li><a href="#annexe-d">D. Glossaire</a></li>
+<li><a href="#annexe-e">E. Fiche pour l’exploitant de l’instance</a></li>
+</ol></li>
+</ol>
+</nav>
+<section class="chapitre">
+  <h1 id="ch1"><span class="numero">Chapitre 1</span>Avant de commencer</h1>
+
+  <h2 id="ch1-manuel">Ce manuel</h2>
+  <p>Ce manuel s’adresse aux administrateurs de la démarche « Intégration à l’École de l’air et de l’espace », sur l’instance de démarche numérique de l’école, c’est-à-dire l’installation de la plateforme propre à l’école. Il suit l’ordre d’une campagne d’intégration : préparer la démarche, la publier, la faire vivre jusqu’à la date limite, puis organiser les exports, les décisions et la conservation des données.</p>
+  <p>Les libellés de l’interface sont écrits <span class="ui">en gras bleu</span>, tels qu’ils apparaissent à l’écran. Sur les captures, un cadre rouge entoure l’élément sur lequel cliquer.</p>
+  <p>Les instructeurs de la section administration élèves et du bureau des ressources humaines trouveront au chapitre 6 les consignes qui les concernent : elles reprennent celles affichées sur chaque dossier.</p>
+
+  <h2 id="ch1-roles">Qui fait quoi</h2>
+  <table>
+    <thead>
+      <tr><th>Rôle</th><th>Qui</th><th>Ce qu’il fait dans cette démarche</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>Exploitant de l’instance</strong></td>
+        <td>L’équipe qui installe et maintient la plateforme de l’école (compte « super administrateur »)</td>
+        <td>Crée les comptes administrateur et la démarche (avec le générateur), fabrique les liens préremplis à partir de la liste des candidats, active FranceConnect si l’école le souhaite (connexion du candidat avec un compte qu’il a déjà, impots.gouv.fr ou ameli.fr par exemple).</td>
+      </tr>
+      <tr>
+        <td><strong>Administrateur</strong></td>
+        <td>Vous</td>
+        <td>Règle la démarche, nomme les instructeurs de chaque équipe, la publie, la modifie si nécessaire, veille aux données personnelles.</td>
+      </tr>
+      <tr>
+        <td><strong>Instructeur</strong></td>
+        <td>Les agents de la section administration élèves et du bureau des ressources humaines</td>
+        <td>Examinent les dossiers de leur équipe, demandent des corrections, génèrent les exports, prennent une décision sur chaque dossier.</td>
+      </tr>
+      <tr>
+        <td><strong>Candidat</strong></td>
+        <td>L’élève admis</td>
+        <td>Remplit le formulaire, dépose ses pièces, reçoit l’attestation de dépôt.</td>
+      </tr>
+    </tbody>
+  </table>
+  <div class="encadre">
+    <div class="titre">À savoir</div>
+    <p>En tant qu’administrateur, vous ne lisez pas les dossiers à l’écran. Pour les consulter ou utiliser les deux modèles d’export, vous devez aussi être instructeur d’une équipe : vous pouvez vous y ajouter vous-même (chapitre 3). Le bouton <span class="ui">Télécharger</span> du tableau de bord donne toutefois l’export standard de tous les dossiers, sans les modèles (chapitre 6).</p>
+  </div>
+
+  <h3>Qui contacter</h3>
+  <table>
+    <thead>
+      <tr><th>Pour…</th><th>Adressez-vous à…</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>Un compte administrateur, le générateur, les liens préremplis, FranceConnect</td><td>L’exploitant de l’instance</td></tr>
+      <tr><td>Un candidat ou un instructeur qui ne reçoit aucun courriel, des noms de fichiers illisibles dans l’archive</td><td>L’exploitant de l’instance</td></tr>
+      <tr><td>Le texte « Protection de vos données », la durée de conservation, le nom dans les liens</td><td>Le délégué à la protection des données (DPD)</td></tr>
+      <tr><td>Les pièces médicales</td><td>Le service médical, selon le circuit de la notice</td></tr>
+      <tr><td>La question d’un candidat sur son dossier</td><td>Les instructeurs de son équipe, dans la messagerie du dossier</td></tr>
+    </tbody>
+  </table>
+  <p>Dans chaque demande à l’exploitant, donnez le numéro de la démarche (« N° » sur sa carte dans <span class="ui">Mes démarches</span>).</p>
+
+  <h2 id="ch1-demarche">La démarche en bref</h2>
+  <ul>
+    <li>Elle remplace l’envoi des pièces administratives par courriel et leur copie sur clé USB, ainsi que la fiche de renseignements et la fiche de contact de la notice d’intégration (note n° 46/EAE/DGFM/CMDT). Chaque pièce est déposée une seule fois et consultée directement sur la plateforme.</li>
+    <li>Elle accueille toutes les voies d’admission prévues par le statut des officiers (article 4 du décret n° 2008-943) : sept concours externes et trois concours internes. Au recrutement interne, les pièces que l’administration détient déjà (JDC, sécurité sociale, RIB, antécédents militaires) ne sont pas redemandées.</li>
+    <li>Le volet médical en est exclu : la plateforme ne sait pas cacher un champ à une partie des instructeurs, et les données de santé ne doivent pas atteindre les services administratifs. Les pièces médicales suivent le circuit du service médical indiqué dans la notice.</li>
+    <li>Le formulaire compte 12 rubriques et 23 pièces au total ; chaque candidat ne voit que celles qui le concernent (annexe A).</li>
+    <li>Chaque dossier va automatiquement à l’équipe de son recrutement : « Section administration élèves » pour l’externe, « Bureau des ressources humaines » pour l’interne.</li>
+    <li>Deux modèles d’export sont prêts : l’archive des pièces nommées comme le demande la notice, et le tableur qui alimente le système d’information des ressources humaines (SIRH).</li>
+    <li>Les pièces les plus sensibles sont supprimées automatiquement dès la décision, et le dossier environ trois mois après.</li>
+  </ul>
+
+  <h2 id="ch1-campagne">Le déroulé d’une campagne</h2>
+  <ol class="etapes">
+    <li>L’exploitant de l’instance crée la démarche avec le générateur. Elle arrive dans votre espace, non publiée (chapitre 2).</li>
+    <li>Vous la préparez : service, instructeurs des deux équipes, données personnelles, relecture, test (chapitre 3).</li>
+    <li>Le délégué à la protection des données (DPD) valide les textes d’information et la durée de conservation.</li>
+    <li>Vous publiez la démarche (chapitre 4).</li>
+    <li>Vous transmettez la liste des candidats à l’exploitant, qui fabrique les liens préremplis. L’école envoie à chaque candidat sa convocation avec son lien de dépôt (chapitre 5).</li>
+    <li>Les candidats déposent leur dossier ; les instructeurs les examinent et demandent les corrections nécessaires, sans les passer en instruction.</li>
+    <li>La veille de la date limite, la plateforme relance les candidats qui ont un brouillon. La nuit qui suit la date limite, elle ferme la démarche et passe les dossiers en instruction (chapitre 6).</li>
+    <li>Les instructeurs génèrent et téléchargent l’archive des pièces et le tableur pour le SIRH, puis prennent une décision sur chaque dossier, avant le jour de l’intégration (chapitre 6).</li>
+    <li>Le jour de l’intégration, les instructeurs voient les originaux et cochent, sur chaque dossier, « Pièces originales vérifiées le jour de l’intégration ».</li>
+    <li>Les pièces sensibles sont supprimées à la décision, le reste du dossier environ trois mois après (chapitre 7).</li>
+    <li>Pour la promotion suivante, l’exploitant génère une nouvelle démarche (chapitre 8).</li>
+  </ol>
+</section>
+
+<section class="chapitre">
+  <h1 id="ch2"><span class="numero">Chapitre 2</span>Faire créer la démarche</h1>
+  <p>La démarche n’est pas construite à la main : un générateur la crée en une fois, avec son formulaire, ses deux équipes, ses courriels et ses modèles d’export. Il se lance depuis l’espace de l’exploitant de l’instance ; demandez-lui de le faire en lui donnant les trois informations ci-dessous.</p>
+
+  <h2 id="ch2-infos">Ce qu’il faut lui donner</h2>
+  <table>
+    <thead>
+      <tr><th>Information</th><th>Champ du générateur</th><th>Remarques</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>L’adresse électronique de l’administrateur</td>
+        <td><code>administrateur_email</code></td>
+        <td>Obligatoire. Le compte doit déjà être administrateur sur l’instance : si vous n’en avez pas, demandez-le d’abord à l’exploitant. La démarche arrive dans son espace.</td>
+      </tr>
+      <tr>
+        <td>Le contact du délégué à la protection des données</td>
+        <td><code>lien_dpo</code></td>
+        <td>Une adresse électronique ou un lien. Facultatif, mais sans lui le lien « Contacter le Délégué à la Protection des Données » n’apparaît pas en bas des pages de la démarche, alors que le texte d’information y renvoie.</td>
+      </tr>
+      <tr>
+        <td>La date limite de dépôt</td>
+        <td><code>deadline</code></td>
+        <td>Le dernier jour où un dossier peut être déposé. La veille doit tomber du lundi au vendredi, car c’est ce jour-là que part le rappel aux candidats : choisissez une date du mardi au samedi. Le générateur refuse une autre date. Facultative : sans elle, la démarche ne se ferme pas seule et aucun rappel ne part ; elle peut être saisie plus tard (chapitre 6).</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <p>L’exploitant lance le générateur depuis son espace d’administration (annexe E).</p>
+  <div class="encadre attention">
+    <div class="titre">Attention</div>
+    <p>Chaque lancement crée une nouvelle démarche. Si la tâche a été lancée deux fois, supprimez la démarche en trop tant qu’elle n’est pas publiée : ouvrez son tableau de bord depuis l’onglet <span class="ui">en test</span> de <span class="ui">Mes démarches</span>, puis cliquez sur <span class="ui">Supprimer</span>.</p>
+  </div>
+
+  <h2 id="ch2-contenu">Ce que le générateur a déjà réglé</h2>
+  <table>
+    <thead>
+      <tr><th>Élément</th><th>Réglage</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>Titre et présentation</td><td>« Intégration à l’École de l’air et de l’espace », avec une présentation qui renvoie à la notice d’intégration.</td></tr>
+      <tr><td>Formulaire</td><td>12 rubriques dans l’ordre de la notice, un bloc « Protection de vos données » en tête, des questions qui n’apparaissent que si elles concernent le candidat. Les concours et les durées de scolarité sont ceux du statut des officiers.</td></tr>
+      <tr><td>Annotations privées</td><td>Les consignes d’instruction, une case « Pièces originales vérifiées le jour de l’intégration » et un champ « Observations du service ».</td></tr>
+      <tr><td>Équipes</td><td>« Section administration élèves » (équipe par défaut, recrutement externe) et « Bureau des ressources humaines » (recrutement interne), avec le routage automatique. Aucune n’a encore d’instructeur.</td></tr>
+      <tr><td>Date limite</td><td>Celle donnée au générateur ; la démarche se ferme d’elle-même la nuit suivante.</td></tr>
+      <tr><td>Conservation</td><td>3 mois après la décision. Les pièces d’identité, l’acte de naissance, les justificatifs de famille, le livret de famille, le justificatif de sécurité sociale et le RIB sont supprimés dès la décision.</td></tr>
+      <tr><td>Données personnelles</td><td>Le contact du DPD donné au générateur. Le cadre juridique est un lien vers le décret n° 2008-943 portant statut des officiers de l’air, sur Légifrance.</td></tr>
+      <tr><td>Courriels</td><td>L’accusé de dépôt (avec l’attestation de dépôt en pièce jointe) et le courriel de passage en instruction sont réécrits pour l’école. Les autres gardent le texte de la plateforme.</td></tr>
+      <tr><td>Message après dépôt</td><td>Il rappelle de présenter l’attestation de dépôt le jour de l’intégration.</td></tr>
+      <tr><td>Exports</td><td>Deux modèles partagés par les deux équipes : « Pièces nommées selon la notice » (archive) et « Alimentation du SIRH » (tableur).</td></tr>
+      <tr><td>Autres réglages</td><td>Dépôt au nom du candidat seulement (pas de dépôt pour un tiers), démarche absente du catalogue public, avis d’experts extérieurs désactivé.</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section class="chapitre">
+  <h1 id="ch3"><span class="numero">Chapitre 3</span>Préparer la démarche avant de la publier</h1>
+  <p>La démarche créée par le générateur est presque prête. Il vous reste à lui donner un service, à nommer les instructeurs des deux équipes, à vérifier les réglages de données personnelles et à la tester. Comptez une heure, hors validation par le DPD.</p>
+
+  <h2 id="ch3-dpd">Lancer d’abord la validation par le DPD</h2>
+  <p>Lancez cette validation dès que la démarche est créée : elle prend plus de temps que le reste. Envoyez au délégué à la protection des données le lien qu’ouvre <span class="ui">Tester la démarche</span> et le dossier RGPD de la démarche (<code>doc/eae/dossier-rgpd-eae.pdf</code>, fourni avec ce manuel). Il valide le texte « Protection de vos données », la durée de conservation, la liste des données demandées et la présence du nom dans les liens (chapitre 5). Ne publiez qu’après son avis.</p>
+
+  <h2 id="ch3-acces">Retrouver la démarche</h2>
+  <p>Connectez-vous : un compte administrateur arrive sur la page <span class="ui">Mes démarches</span>. Si votre compte a plusieurs rôles, choisissez <span class="ui">Passer en administrateur</span> dans le menu de votre compte, en haut à droite.</p>
+  <p>La page s’ouvre sur l’onglet <span class="ui">publiées</span>. Tant qu’elle n’est pas publiée, la démarche se trouve dans l’onglet <span class="ui">en test</span>, avec le badge <span class="ui">En test</span>. Cliquez sur son titre ou sur <span class="ui">Modifier</span> pour ouvrir son tableau de bord. Notez son numéro (« N° » sur sa carte).</p>
+  <figure><img src="images/t01.png" alt="Onglet « en test » de « Mes démarches » : la démarche créée par le générateur attend d’être complétée. « Modifier » ouvre son tableau de bord."><figcaption>Onglet « en test » de « Mes démarches » : la démarche créée par le générateur attend d’être complétée. « Modifier » ouvre son tableau de bord.</figcaption></figure>
+
+  <h2 id="ch3-tableau">Le tableau de bord</h2>
+  <p>Le tableau de bord, « Gestion de la démarche », présente une tuile par réglage. Le badge de chaque tuile dit où il en est : <span class="ui">Validé</span>, <span class="ui">À faire</span>, <span class="ui">À modifier</span> ou <span class="ui">À configurer</span>. Le bouton en bas de la tuile (<span class="ui">Modifier</span>, <span class="ui">Remplir</span> ou <span class="ui">Choisir</span>) ouvre le réglage. La page <span class="ui">Publier</span> récapitule ce qui manque encore (chapitre 4).</p>
+  <figure><img src="images/t03-brouillon.png" alt="Tableau de bord d’une démarche en test : les tuiles « Service » et « Groupe Instructeurs » portent la mention « À faire »."><figcaption>Tableau de bord d’une démarche en test : les tuiles « Service » et « Groupe Instructeurs » portent la mention « À faire ».</figcaption></figure>
+  <p>Pour la démarche EAE, les tuiles <span class="ui">Présentation</span>, <span class="ui">Champs du formulaire</span>, <span class="ui">Annotations privées</span>, <span class="ui">Modèles d’email</span> et <span class="ui">Page de confirmation de dépôt</span> sont déjà remplies par le générateur. Restent à faire :</p>
+  <ul class="controle">
+    <li>la tuile <span class="ui">Service</span> ;</li>
+    <li>la tuile <span class="ui">Groupe Instructeurs</span> : un ou plusieurs instructeurs dans chacune des deux équipes ;</li>
+    <li>la tuile <span class="ui">Zones</span>, si elle est affichée sur votre instance : choisissez le ministère des Armées ;</li>
+    <li>la tuile <span class="ui">Administrateur</span> : un second administrateur (voir plus bas) ;</li>
+    <li>la vérification des données personnelles, dans <span class="ui">Présentation</span>.</li>
+  </ul>
+  <p>Laissez les autres tuiles telles qu’elles sont. <span class="ui">Avis externes</span> reste désactivé : les dossiers ne doivent pas être montrés à des experts extérieurs.</p>
+
+  <h2 id="ch3-service">Le service</h2>
+  <p>Le service est l’entité qui répond aux candidats. Son nom, son adresse et ses contacts apparaissent en bas de chaque page de la démarche (« Cette démarche est gérée par »), dans le menu <span class="ui">Aide</span> et au pied des courriels ; les deux courriels réécrits pour l’école le signent.</p>
+  <figure><img src="images/t13-pied.png" alt="Bas de page de la démarche, vu par les candidats : le service, ses contacts, la durée de conservation et le contact du DPD."><figcaption>Bas de page de la démarche, vu par les candidats : le service, ses contacts, la durée de conservation et le contact du DPD.</figcaption></figure>
+  <ol class="etapes">
+    <li>Sur la tuile <span class="ui">Service</span>, cliquez sur <span class="ui">Remplir</span> (aucun service n’existe encore) ou sur <span class="ui">Choisir</span> (vous en avez déjà un).</li>
+    <li>Pour en créer un, remplissez le formulaire (depuis la liste des services, cliquez d’abord sur <span class="ui">Nouveau service</span>) : le SIRET de l’école (14 chiffres, à retrouver sur annuaire-entreprises.data.gouv.fr), le <span class="ui">Nom du service</span>, le champ <span class="ui">Organisme(s)</span>, le <span class="ui">Type d’organisme</span>, au moins un contact (<span class="ui">Lien vers une page ou formulaire de contact</span> ou <span class="ui">Adresse électronique</span>), le <span class="ui">Téléphone</span>, les horaires et l’<span class="ui">Adresse postale</span>. Comme contact, donnez une adresse fonctionnelle lue par les deux équipes, jamais une adresse personnelle : c’est elle que les candidats utilisent pour leurs questions.</li>
+    <li>De retour sur la liste des services, cliquez sur <span class="ui">Affecter</span> en face du service : créer un service ne l’affecte pas à la démarche. Le message « Service affecté » le confirme.</li>
+  </ol>
+  <figure><img src="images/t04.png" alt="Page « Service » : affectez un service existant, ou cliquez sur « Nouveau service »."><figcaption>Page « Service » : affectez un service existant, ou cliquez sur « Nouveau service ».</figcaption></figure>
+  <figure><img src="images/t04-formulaire.png" alt="Création d’un service : SIRET, nom, organisme et type d’organisme, puis les informations de contact plus bas."><figcaption>Création d’un service : SIRET, nom, organisme et type d’organisme, puis les informations de contact plus bas.</figcaption></figure>
+  <div class="encadre">
+    <div class="titre">À savoir</div>
+    <p>Un service peut servir à plusieurs démarches : le modifier change ce qu’affichent toutes celles qui l’utilisent. Une équipe peut aussi avoir ses propres coordonnées, qui remplacent celles du service pour ses dossiers : <span class="ui">Informations de contact</span>, dans la configuration de l’équipe.</p>
+  </div>
+
+  <h2 id="ch3-equipes">Les équipes et les instructeurs</h2>
+  <p>Le générateur a créé deux équipes et la règle qui leur attribue les dossiers :</p>
+  <table>
+    <thead>
+      <tr><th>Équipe</th><th>Reçoit</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>Section administration élèves (équipe par défaut)</td><td>Les dossiers dont le « Type de recrutement » est « Externe », et tout dossier qu’aucune règle ne désigne</td></tr>
+      <tr><td>Bureau des ressources humaines</td><td>Les dossiers dont le « Type de recrutement » est « Interne »</td></tr>
+    </tbody>
+  </table>
+  <p>Aucune n’a d’instructeur. Ajoutez-en dans <strong>chacune</strong> : la plateforme accepte de publier dès qu’une seule équipe en a un, et les dossiers du recrutement interne arriveraient alors dans une équipe que personne ne lit.</p>
+  <ol class="etapes">
+    <li>Sur la tuile <span class="ui">Groupe Instructeurs</span>, cliquez sur <span class="ui">Modifier</span>. La page « Gestion des groupes » liste les deux équipes.</li>
+    <li>Cliquez sur le nom d’une équipe, puis sur <span class="ui">Affectation des instructeurs</span> dans le menu de gauche.</li>
+    <li>Dans <span class="ui">Affecter un nouvel instructeur</span>, saisissez une ou plusieurs adresses électroniques, séparées par un point-virgule, puis cliquez sur <span class="ui">Ajouter</span>.</li>
+    <li>Recommencez pour l’autre équipe.</li>
+  </ol>
+  <figure><img src="images/t05-groupes.png" alt="Les deux équipes et leur règle. Cliquez sur le nom d’une équipe pour y ajouter des instructeurs."><figcaption>Les deux équipes et leur règle. Cliquez sur le nom d’une équipe pour y ajouter des instructeurs.</figcaption></figure>
+  <figure><img src="images/t05-instructeurs.png" alt="Ajout d’un instructeur à l’équipe « Section administration élèves » : saisissez son adresse, puis cliquez sur « Ajouter »."><figcaption>Ajout d’un instructeur à l’équipe « Section administration élèves » : saisissez son adresse, puis cliquez sur « Ajouter ».</figcaption></figure>
+  <p>Chaque instructeur ajouté reçoit tout de suite un courriel, même si la démarche n’est pas publiée : « Vous avez été ajouté(e) au groupe… ». Une adresse inconnue de la plateforme crée un compte : le courriel invite alors à l’activer. Pour retirer un instructeur, cliquez sur <span class="ui">Retirer</span> en face de son adresse ; le dernier instructeur d’une équipe ne peut pas être retiré.</p>
+  <div class="encadre reflexe">
+    <div class="titre">Pour voir les dossiers vous-même</div>
+    <p>Le générateur ne fait pas de vous un instructeur. Pour suivre les dossiers ou tester l’instruction, ajoutez votre propre adresse à une équipe, ou aux deux.</p>
+  </div>
+  <div class="encadre reflexe">
+    <div class="titre">À dire aux instructeurs</div>
+    <ul>
+      <li>Ils reçoivent un courriel d’invitation : qu’ils activent leur compte avant la campagne.</li>
+      <li>Les dossiers se lisent dans l’espace instructeur (<span class="ui">Passer en instructeur</span> dans le menu du compte).</li>
+      <li>Avant la date limite, ils examinent les dossiers et demandent les corrections, sans cliquer sur <span class="ui">Passer en instruction</span> : le candidat ne pourrait plus compléter son dossier. La plateforme passe tous les dossiers en instruction à la date limite.</li>
+      <li>Ils répondent aux candidats dans la messagerie du dossier. Par défaut, aucun courriel ne leur signale un nouveau message : chacun active « Recevoir un email à chaque message envoyé par l’usager » dans <span class="ui">Gestion de la démarche</span>, <span class="ui">Gestion des notifications</span> ; le courriel ne part ensuite que pour les dossiers qu’il suit (<span class="ui">Suivre</span>).</li>
+      <li>Ils appliquent les consignes du chapitre 6, affichées sur chaque dossier.</li>
+    </ul>
+  </div>
+  <p>La règle de chaque équipe se lit dans <span class="ui">Règle(s) de routage</span> : « Type de recrutement » <span class="ui">Est</span> « Externe » (ou « Interne »). Ne la modifiez pas.</p>
+  <figure><img src="images/t05-regles.png" alt="Règle de l’équipe par défaut : le « Type de recrutement » est « Externe »."><figcaption>Règle de l’équipe par défaut : le « Type de recrutement » est « Externe ».</figcaption></figure>
+  <div class="encadre attention">
+    <div class="titre">À ne pas faire</div>
+    <ul>
+      <li>Ne cliquez pas sur <span class="ui">Supprimer le routage</span>, dans <span class="ui">Options</span> : il supprimerait la seconde équipe et rapatrierait tous les dossiers dans la première.</li>
+      <li>Ne renommez pas les options « Externe » et « Interne » du formulaire : les règles s’appuient sur elles.</li>
+    </ul>
+  </div>
+
+  <h2 id="ch3-admin">Ajouter un second administrateur</h2>
+  <p>Faites-le avant la publication : seul un administrateur peut modifier, rouvrir ou clore la démarche. Ouvrez la tuile <span class="ui">Administrateur</span>, saisissez l’adresse d’un collègue dans <span class="ui">Ajouter un administrateur</span>, puis cliquez sur <span class="ui">Ajouter comme administrateur</span>. Son compte doit déjà être administrateur sur l’instance ; il ne reçoit pas de courriel, et il ne devient pas instructeur pour autant.</p>
+  <figure><img src="images/t16.png" alt="Ajout d’un autre administrateur à la démarche."><figcaption>Ajout d’un autre administrateur à la démarche.</figcaption></figure>
+
+  <h2 id="ch3-donnees">Vérifier la tuile Présentation</h2>
+  <p>Elle porte les réglages de données personnelles et la date limite.</p>
+  <table>
+    <thead>
+      <tr><th>Champ</th><th>Valeur pour la démarche EAE</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><span class="ui">Durée de conservation des dossiers</span></td><td>3 mois. Ne la changez pas sans l’accord du DPD : le texte « Protection de vos données » lu par les candidats l’annonce, et il ne se met pas à jour tout seul.</td></tr>
+      <tr><td><span class="ui">Lien ou adresse électronique pour contacter le Délégué à la Protection des Données (DPO)</span></td><td>Le contact donné au générateur. Vérifiez qu’il est juste : il fait apparaître le lien « Contacter le Délégué à la Protection des Données » en bas des pages.</td></tr>
+      <tr><td><span class="ui">Cadre juridique</span></td><td>Le générateur y inscrit le lien vers le décret n° 2008-943 (statut des officiers de l’air) sur Légifrance : le bas de page de la démarche l’affiche. N’importez pas de fichier dans <span class="ui">Cadre juridique - texte à importer</span> : le bas de page afficherait ce fichier à la place du lien vers le décret.</td></tr>
+      <tr><td><span class="ui">Date limite de dépôt des dossiers</span></td><td>Dans <span class="ui">Options avancées</span>. Voir le chapitre 6.</td></tr>
+    </tbody>
+  </table>
+  <figure><img src="images/t12.png" alt="Page « Présentation » : la durée de conservation des dossiers, en mois après la décision."><figcaption>Page « Présentation » : la durée de conservation des dossiers, en mois après la décision.</figcaption></figure>
+  <div class="encadre attention">
+    <div class="titre">Les dossiers de test sont effacés</div>
+    <p>Tant que la démarche n’est pas publiée, enregistrer la <span class="ui">Présentation</span> supprime tous les dossiers de test. Faites ces réglages avant de tester.</p>
+  </div>
+
+  <h2 id="ch3-formulaire">Relire le formulaire et les annotations privées</h2>
+  <p>La tuile <span class="ui">Champs du formulaire</span> ouvre la liste des questions, dans l’ordre de la notice ; la tuile <span class="ui">Annotations privées</span> ouvre les consignes d’instruction et les deux champs réservés aux instructeurs. <span class="ui">Prévisualiser le formulaire</span>, en haut du tableau de bord, montre le formulaire tel que le candidat le verra.</p>
+  <figure><img src="images/t08.png" alt="Éditeur du formulaire : le champ « Type de recrutement » sert aux règles des équipes ; la plateforme interdit d’en changer le type."><figcaption>Éditeur du formulaire : le champ « Type de recrutement » sert aux règles des équipes ; la plateforme interdit d’en changer le type.</figcaption></figure>
+  <figure><img src="images/t08-annotations.png" alt="Les deux annotations privées que remplissent les instructeurs."><figcaption>Les deux annotations privées que remplissent les instructeurs.</figcaption></figure>
+  <p>Relisez-les ; signalez à l’exploitant ce qui doit changer pour toutes les promotions, afin qu’il modifie le générateur (chapitre 8). Ne modifiez dans la démarche que les textes d’aide (la description sous chaque question), et laissez en l’état :</p>
+  <ul>
+    <li>les libellés et les options de « Type de recrutement », « Concours d’admission », « Concours interne d’admission » et « Corps » : les règles des équipes et les liens préremplis s’appuient sur eux ;</li>
+    <li>les concours et les durées de scolarité proposés : ce sont ceux du décret n° 2008-943 (annexe « Les concours et les durées de scolarité ») ;</li>
+    <li>les options qui font apparaître d’autres questions : « Concours sur titres – licence option « sciences politiques » », « Célibataire », « Train » ;</li>
+    <li>la nature « titre d’identité » des trois pièces d’identité : c’est elle qui les filigrane et les tient hors des archives ;</li>
+    <li>le réglage <span class="ui">Supprimer automatiquement la pièce après traitement du dossier</span> des cinq pièces concernées (acte de naissance, justificatifs de famille, livret de famille, justificatif de sécurité sociale, RIB) ;</li>
+    <li>les noms des deux annotations privées, que les consignes citent ;</li>
+    <li>le texte « Protection de vos données », sauf à la demande du DPD.</li>
+  </ul>
+  <p>N’ajoutez aucune pièce médicale.</p>
+
+  <h2 id="ch3-courriels">Les courriels</h2>
+  <p>La tuile <span class="ui">Modèles d’email</span> affiche « 2 / 6 » : six courriels sont modifiables, dont deux ont été réécrits pour l’école.</p>
+  <table>
+    <thead>
+      <tr><th>Courriel</th><th>Texte</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><span class="ui">Accusé de réception</span></td><td>Réécrit : « Votre dossier d’intégration n° … a bien été déposé », avec l’attestation de dépôt en pièce jointe, à présenter le jour de l’intégration.</td></tr>
+      <tr><td><span class="ui">Accusé de passage en instruction</span></td><td>Réécrit : le dossier est en cours d’examen et n’est plus modifiable, sauf demande de correction. Les candidats dont le dossier est encore en construction le reçoivent dans la nuit qui suit la date limite, sauf ceux qui doivent faire une correction.</td></tr>
+      <tr><td><span class="ui">Accusé d’acceptation</span>, <span class="ui">Accusé de refus</span>, <span class="ui">Accusé de classement sans suite</span>, <span class="ui">Réexamen du dossier</span></td><td>Texte de la plateforme.</td></tr>
+    </tbody>
+  </table>
+  <p>Dans ce manuel, l’accusé de dépôt est le courriel <span class="ui">Accusé de réception</span> ; l’attestation de dépôt est le PDF qui lui est joint. Les deux courriels réécrits pour l’école n’existent qu’en français.</p>
+  <figure><img src="images/t10.png" alt="Modèles d’email : l’accusé de réception et l’accusé de passage en instruction sont réécrits pour l’école."><figcaption>Modèles d’email : l’accusé de réception et l’accusé de passage en instruction sont réécrits pour l’école.</figcaption></figure>
+  <p>Pour modifier un courriel, cliquez sur <span class="ui">Modifier</span> sur sa carte. L’éditeur a un <span class="ui">Objet de l’email</span> et un <span class="ui">Corps de l’email</span> ; tapez « @ » pour insérer une balise, par exemple le numéro du dossier ou le prénom du candidat, et regardez l’<span class="ui">Aperçu</span> avant d’<span class="ui">Enregistrer</span>.</p>
+  <div class="encadre attention">
+    <div class="titre">Pas de retour arrière</div>
+    <p>Un courriel modifié ne peut pas revenir au texte d’origine. Copiez le texte actuel avant de le changer.</p>
+  </div>
+  <p>Le rappel de la veille de la date limite, la demande de correction et le courriel « Retrouvez votre brouillon », envoyé au candidat qui a commencé un dossier, ont un texte fixe.</p>
+
+  <h2 id="ch3-tester">Tester la démarche</h2>
+  <ol class="etapes">
+    <li>Sur le tableau de bord, cliquez sur <span class="ui">Tester la démarche</span>. La page de dépôt s’ouvre avec un bandeau « Démarche en test » ; ne communiquez pas ce lien aux candidats.</li>
+    <li>Déposez un dossier de recrutement externe, puis un de recrutement interne, avec des pièces fictives.</li>
+    <li>Vérifiez que l’accusé de dépôt arrive avec l’attestation en pièce jointe.</li>
+    <li>Si vous êtes instructeur des deux équipes, vérifiez que chaque dossier est arrivé dans la bonne, et générez les deux exports (chapitre 6).</li>
+  </ol>
+  <figure><img src="images/t06.png" alt="Le lien de test, avec son bandeau « Démarche en test » : ne le communiquez pas aux candidats."><figcaption>Le lien de test, avec son bandeau « Démarche en test » : ne le communiquez pas aux candidats.</figcaption></figure>
+  <p>Les courriels des dossiers de test partent réellement, à l’adresse du compte qui les dépose. Ces dossiers sont supprimés à la publication.</p>
+  <div class="encadre">
+    <div class="titre">Les liens préremplis ne se testent qu’après la publication</div>
+    <p>L’exploitant ne peut les fabriquer que pour une démarche publiée, sur son adresse définitive.</p>
+  </div>
+</section>
+
+<section class="chapitre">
+  <h1 id="ch4"><span class="numero">Chapitre 4</span>Publier</h1>
+  <p>Sur le tableau de bord, cliquez sur <span class="ui">Publier</span>. La page « Publier votre démarche » s’ouvre. Si un réglage manque, un encadré « informations manquantes » le liste (« Pour pouvoir publier cette démarche, vous devez d’abord lui affecter : … ») ; la page ne propose alors que <span class="ui">Revenir à la page de la démarche</span>.</p>
+  <figure><img src="images/t07-manque.png" alt="Tant qu’il manque un service ou des instructeurs, la page « Publier votre démarche » le signale et ne permet pas de publier."><figcaption>Tant qu’il manque un service ou des instructeurs, la page « Publier votre démarche » le signale et ne permet pas de publier.</figcaption></figure>
+  <ol class="etapes">
+    <li>Dans <span class="ui">Lien de la démarche à diffuser aux usagers</span>, remplacez l’adresse proposée par <code>integration-eae</code>. C’est la fin de l’adresse que vous communiquerez ; gardez la même d’une promotion à l’autre.</li>
+    <li>Répondez à « Où les usagers trouveront-ils le lien vers la démarche ? » : l’adresse de la page du site de l’école qui présente la démarche ; à défaut, écrivez « Lien envoyé avec la convocation ».</li>
+    <li>Désactivez <span class="ui">Cette démarche est référençable par les moteurs de recherche</span> : la démarche n’est destinée qu’aux candidats convoqués.</li>
+    <li>L’encadré « Avant de publier » rappelle de recueillir l’avis du DPD : vous l’avez fait (chapitre 3).</li>
+    <li>Cliquez sur <span class="ui">Publier</span>.</li>
+  </ol>
+  <figure><img src="images/t07.png" alt="Le formulaire de publication : le lien à diffuser, la page où il sera publié, le référencement par les moteurs de recherche."><figcaption>Le formulaire de publication : le lien à diffuser, la page où il sera publié, le référencement par les moteurs de recherche.</figcaption></figure>
+  <p>La page de confirmation « Votre démarche est désormais publiée ! » affiche le lien complet, à copier avec le bouton prévu. La démarche passe dans l’onglet <span class="ui">publiées</span> de <span class="ui">Mes démarches</span>, et les dossiers de test sont supprimés.</p>
+  <p>Vérifiez ensuite le résultat :</p>
+  <ul class="controle">
+    <li>Ouvrez le lien publié dans une fenêtre de navigation privée. Vérifiez la date limite et, en bas de page, le service, « Contacter le Délégué à la Protection des Données » et le cadre juridique.</li>
+    <li>Demandez à l’exploitant un lien prérempli à votre nom. Ouvrez-le, vérifiez les réponses préremplies, puis supprimez ce brouillon.</li>
+  </ul>
+  <div class="encadre attention">
+    <div class="titre">Une seule démarche par adresse</div>
+    <p>L’adresse <code>integration-eae</code> reste attachée à la démarche de la promotion précédente, même close. Pour la reprendre, vous devez être administrateur de cette démarche : sinon, la plateforme refuse l’adresse. Faites-vous ajouter par son administrateur avant de publier. À la publication, l’ancienne démarche perd l’adresse ; si elle était encore publiée, elle est dépubliée.</p>
+    <p>Les années suivantes, le champ <span class="ui">Numéro de la démarche remplacée</span> apparaît : choisissez la démarche de la promotion précédente, dont le lien renverra alors vers la nouvelle.</p>
+  </div>
+</section>
+
+<section class="chapitre">
+  <h1 id="ch5"><span class="numero">Chapitre 5</span>Pendant la campagne</h1>
+
+  <h2 id="ch5-liens">Envoyer les liens de dépôt</h2>
+  <p>Chaque candidat reçoit avec sa convocation un lien vers la démarche. Deux possibilités :</p>
+  <ul>
+    <li><strong>Le lien de la démarche</strong>, le même pour tous : <code>https://&lt;adresse de l’instance&gt;/commencer/integration-eae</code> (copiez-le sur la page de confirmation de la publication). Le candidat renseigne tout lui-même.</li>
+    <li><strong>Un lien prérempli</strong> par candidat : il renseigne déjà le type de recrutement, le concours et le corps et, si l’école le souhaite, le nom et le prénom. Le candidat peut encore les corriger.</li>
+  </ul>
+
+
+  <h3>Faire fabriquer les liens préremplis</h3>
+  <p>Aucun écran de la plateforme ne fabrique ces liens : l’exploitant de l’instance les produit à partir d’une liste. Préparez-la dans un tableur, enregistrez-la au format <strong>CSV UTF-8</strong> et transmettez-la-lui.</p>
+  <table class="valeurs">
+    <thead>
+      <tr><th>Colonne</th><th>Contenu</th><th>Valeurs admises</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>nom</code></td><td>Nom du candidat</td><td>Libre</td></tr>
+      <tr><td><code>prenom</code></td><td>Prénom du candidat</td><td>Libre</td></tr>
+      <tr><td><code>recrutement</code></td><td>Type de recrutement</td><td><code>Externe</code><br><code>Interne</code></td></tr>
+      <tr><td><code>concours</code></td><td>Concours d’admission</td><td><code>Concours sur épreuves – filière MP</code><br><code>Concours sur épreuves – filière MPI</code><br><code>Concours sur épreuves – filière PC</code><br><code>Concours sur épreuves – filière PSI</code><br><code>Concours sur titres – licence option « sciences politiques »</code><br><code>Concours sur titres – licence option « sciences »</code><br><code>Concours sur titres – master</code><br><code>Concours interne sur titres</code><br><code>Concours interne sur épreuves – filière sciences et techniques (ST)</code><br><code>Concours interne sur épreuves – filière sciences humaines et sociales (SHS)</code></td></tr>
+      <tr><td><code>corps</code></td><td>Corps</td><td><code>Personnel navigant (PN)</code><br><code>Mécanicien (MECA)</code><br><code>Base (BASE)</code></td></tr>
+    </tbody>
+  </table>
+  <p>Toutes les colonnes sont facultatives : une colonne absente laisse la question vide. Les valeurs doivent être écrites exactement comme ci-dessus, tiret « – » et guillemets compris ; une valeur mal orthographiée fait refuser la liste, avec le numéro de la ligne à corriger. Le plus sûr est de partir du modèle <code>doc/eae/modele-liste-candidats.csv</code>, fourni avec ce manuel, et de copier les valeurs depuis ce fichier plutôt que depuis ce PDF. Dans Excel : <span class="ui">Fichier</span>, <span class="ui">Enregistrer sous</span>, « CSV UTF-8 (délimité par des virgules) ». L’exploitant vous rend la même liste avec une colonne <code>lien</code> de plus, à reprendre dans le publipostage des convocations.</p>
+  <div class="encadre attention">
+    <div class="titre">Le nom dans le lien</div>
+    <p>Quand la liste contient le nom et le prénom, ils figurent en clair dans l’adresse du lien. La plateforme les retire de ses journaux, de la mesure d’audience et des rapports d’erreur, mais l’historique du navigateur du candidat et les journaux d’un éventuel serveur mandataire gardent l’adresse entière. Sans les colonnes <code>nom</code> et <code>prenom</code>, le candidat saisit son nom à l’écran suivant. Le choix revient à l’école, avec l’avis du DPD.</p>
+  </div>
+  <div class="encadre reflexe">
+    <div class="titre">À écrire dans la convocation</div>
+    <ul>
+      <li>Le lien et la date limite : « jusqu’au … à 23 h 59 (heure de Paris) ».</li>
+      <li>Une adresse électronique personnelle est nécessaire pour créer son compte ; prévoir environ 1 h 15, en plusieurs fois si besoin.</li>
+      <li>Avec un lien prérempli : « Ouvrez ce lien une seule fois pour commencer votre dossier. Pour y revenir, connectez-vous à votre compte. » Chaque ouverture du lien commence un nouveau dossier.</li>
+      <li>Ne déposer aucun document médical.</li>
+      <li>Présenter l’attestation de dépôt le jour de l’intégration.</li>
+    </ul>
+  </div>
+
+  <h2 id="ch5-candidat">Ce que voit le candidat</h2>
+  <ol class="etapes">
+    <li>Le lien ouvre la page de la démarche : temps de remplissage estimé (73 minutes), date limite, liste des pièces à fournir.</li>
+    <li>Il clique sur <span class="ui">Créer un compte</span> (adresse électronique et mot de passe, puis confirmation par courriel) ou sur <span class="ui">J’ai déjà un compte</span>. Si l’exploitant a activé FranceConnect, il peut aussi s’en servir.</li>
+    <li>Il renseigne son identité, puis le formulaire, qui s’enregistre au fur et à mesure. Il reçoit un courriel « Retrouvez votre brouillon pour la démarche… », avec un bouton pour revenir à son dossier : tout de suite avec un lien prérempli, une heure après sinon.</li>
+    <li>Après le dépôt, une page lui rappelle de présenter l’attestation de dépôt, qu’il reçoit aussi par courriel.</li>
+    <li>Jusqu’à la date limite, il peut modifier son dossier. Les demandes de correction lui arrivent par courriel et dans la messagerie de son dossier.</li>
+    <li>En bas de chaque page, sous « Cette démarche est gérée par », figurent les contacts du service (chapitre 3).</li>
+  </ol>
+  <figure><img src="images/t13-public.png" alt="La page de la démarche vue par un candidat qui n’est pas connecté."><figcaption>La page de la démarche vue par un candidat qui n’est pas connecté.</figcaption></figure>
+
+  <h2 id="ch5-suivi">Suivre les dossiers</h2>
+  <p>L’espace administrateur ne montre pas les dossiers : ils se lisent dans l’espace instructeur, et seulement pour les équipes dont on est membre. Si vous êtes instructeur d’une équipe (chapitre 3), choisissez <span class="ui">Passer en instructeur</span> dans le menu de votre compte, puis ouvrez la démarche : ses dossiers sont rangés par onglets : <span class="ui">à suivre</span> (dossiers qu’aucun instructeur ne suit), <span class="ui">suivis par moi</span>, <span class="ui">traités</span> (dossiers décidés) et <span class="ui">au total</span>. Suivre un dossier (<span class="ui">Suivre</span>) permet d’être averti de ses messages.</p>
+  <figure><img src="images/t15.png" alt="La liste des dossiers dans l’espace instructeur (données fictives)."><figcaption>La liste des dossiers dans l’espace instructeur (données fictives).</figcaption></figure>
+  <p>Les chiffres de la démarche (dossiers déposés, délais de traitement) se trouvent sur sa page de statistiques, accessible depuis le lien <span class="ui">Voir les statistiques de la démarche</span> en bas des pages, et dans l’espace instructeur sous <span class="ui">Statistiques de la démarche</span>.</p>
+
+  <h2 id="ch5-modifier">Modifier la démarche publiée</h2>
+  <p>Une démarche publiée reste modifiable, mais avec prudence. Les changements des champs du formulaire et des annotations privées s’accumulent dans un encadré « Modifications en cours (appliquées à la prochaine publication) » et ne s’appliquent qu’après un clic sur <span class="ui">Publier les modifications</span>. <span class="ui">Réinitialiser les modifications</span> les annule.</p>
+  <p>Une fois publiées, les modifications s’appliquent aussi aux dossiers en cours : ils passent sur la nouvelle version du formulaire dans la minute.</p>
+  <div class="encadre attention">
+    <div class="titre">Ce qu’une modification peut casser</div>
+    <ul>
+      <li><strong>Les liens préremplis déjà envoyés.</strong> Une option renommée, ou un champ supprimé puis recréé, fait ignorer sans message la valeur que le lien portait. Si « Type de recrutement », « Concours d’admission », « Concours interne d’admission » ou « Corps » est renommé, l’exploitant ne peut plus fabriquer de liens.</li>
+      <li><strong>Le tableur pour le SIRH.</strong> Un champ supprimé disparaît de l’export sans message ; un champ ajouté n’y figure pas tant que le modèle n’est pas complété.</li>
+      <li><strong>Les textes figés.</strong> Les durées de 32 heures et de 3 mois sont écrites dans « Protection de vos données » et dans les consignes : changer la durée de conservation ne les met pas à jour.</li>
+    </ul>
+  </div>
+  <p>Pendant une campagne, limitez-vous aux corrections de textes d’aide. Les autres changements attendent la promotion suivante, dans le générateur (chapitre 8).</p>
+</section>
+
+<section class="chapitre">
+  <h1 id="ch6"><span class="numero">Chapitre 6</span>Instruction, clôture, exports et décisions</h1>
+  <p>Ce chapitre concerne d’abord les instructeurs ; l’administrateur s’assure que chaque équipe l’applique.</p>
+
+  <h2 id="ch6-consignes">Les consignes d’instruction</h2>
+  <p>Elles s’affichent en tête de l’onglet <span class="ui">Annotations privées</span> de chaque dossier :</p>
+  <ol class="etapes">
+    <li><strong>Vérifier les pièces d’identité à l’écran</strong> : elles ne figurent ni dans l’archive des pièces ni dans les exports.</li>
+    <li><strong>Générer puis télécharger l’archive des pièces et le tableur pour le SIRH avant de prendre une décision</strong> : à la décision, les pièces d’identité, l’acte de naissance, les justificatifs de situation de famille, le justificatif de sécurité sociale et le RIB sont supprimés définitivement du dossier. Une archive reste téléchargeable pendant 32 heures après sa génération, que la décision soit prise ou non.</li>
+    <li><strong>Prendre une décision sur chaque dossier</strong>, avant le jour de l’intégration : tant qu’un dossier reste en construction ou en instruction, rien n’est supprimé. Le dossier est supprimé environ 3 mois après la décision.</li>
+    <li><strong>Lister toutes les pièces à corriger dans une seule demande de correction</strong> : une seule demande peut être en attente par dossier, et le courriel envoyé au candidat ne reprend pas le message.</li>
+    <li><strong>Cocher soi-même « Pièces originales vérifiées le jour de l’intégration »</strong>, après avoir vu les originaux. Un candidat qui modifie l’adresse de son lien de dépôt peut cocher lui-même cette case ou écrire dans « Observations du service ». La mention « Donnée remplie automatiquement. », sous le champ, le signale ; elle reste affichée même après la saisie de l’instructeur. Dès l’arrivée du dossier, et avant toute archive ou tout export, décocher la case et effacer les observations : sinon, la fiche de renseignements de l’archive les reprend.</li>
+  </ol>
+
+  <h2 id="ch6-cloture">La date limite et la clôture</h2>
+  <p>La date limite se lit et se change dans <span class="ui">Présentation</span>, bloc <span class="ui">Options avancées</span>, champ <span class="ui">Date limite de dépôt des dossiers</span>. Elle désigne le dernier jour de dépôt, jusqu’à 23 h 59 (heure de Paris). Les candidats la voient sur la page de la démarche : « Date limite : … à 23 h 59 (heure de Paris). » Dans la liste <span class="ui">Mes démarches</span>, la carte de la démarche indique le lendemain : « sera clôturée le … ».</p>
+  <figure><img src="images/t09.png" alt="« Présentation », « Options avancées » : la date limite de dépôt des dossiers."><figcaption>« Présentation », « Options avancées » : la date limite de dépôt des dossiers.</figcaption></figure>
+  <div class="encadre attention">
+    <div class="titre">Choisir le jour</div>
+    <p>Le générateur exige une date du mardi au samedi ; cet écran ne vérifie pas le jour de la semaine. Si vous changez la date ici, prenez aussi un jour du mardi au samedi : sinon, aucun rappel ne part.</p>
+  </div>
+  <p><strong>La veille de la date limite</strong>, à 7 heures, la plateforme envoie un courriel de rappel (« Attention : votre dossier n° … n’est pas déposé ») aux candidats qui ont un brouillon et n’ont déposé aucun dossier. Ce rappel ne part que si la veille tombe du lundi au vendredi, et une seule fois.</p>
+  <ul class="controle">
+    <li>Quelques jours avant, comparez le nombre de dossiers déposés (onglet <span class="ui">au total</span>) à la liste des convoqués. Les brouillons n’y figurent pas : un candidat absent de l’onglet a soit un brouillon, qui recevra le rappel, soit jamais ouvert son lien, et ne recevra rien.</li>
+    <li>Écrivez si besoin aux candidats qui n’ont qu’un brouillon : dans l’espace instructeur, <span class="ui">Accompagnement des usagers</span>, <span class="ui">Contacter les usagers avec un dossier « brouillon »</span>.</li>
+    <li>Le lendemain matin, vérifiez que la démarche est close et que les dossiers sont passés en instruction.</li>
+  </ul>
+  <p><strong>La nuit qui suit la date limite</strong>, juste après minuit, la plateforme :</p>
+  <ul>
+    <li>clôt la démarche : le lien affiche « La démarche … est close » et les brouillons ne peuvent plus être déposés ;</li>
+    <li>fait passer en instruction chaque dossier encore en construction, sauf s’il attend une correction ou si le candidat l’a mis à la corbeille ; le candidat reçoit le courriel « Votre dossier d’intégration n° … est en cours d’examen ».</li>
+  </ul>
+  <p>Un dossier qui attendait une correction reste en construction : le candidat peut encore la faire. Ensuite, l’instructeur le passe en instruction à la main (<span class="ui">Passer en instruction</span>).</p>
+  <p><strong>Rouvrir la démarche</strong> : indiquez une date limite future (ou videz le champ), enregistrez, cliquez sur <span class="ui">Réactiver</span> sur le tableau de bord, puis sur <span class="ui">Publier</span> dans la page qui s’ouvre. La réouverture vaut pour tous les candidats ; les dossiers déjà passés en instruction y restent.</p>
+  <p>Le bouton <span class="ui">Clore</span> ferme la démarche à la main, en proposant d’avertir les candidats par courriel ; contrairement à la date limite, il ne fait pas passer les dossiers en instruction.</p>
+  <figure><img src="images/t14.png" alt="La page « Clore la démarche », ouverte par le bouton « Clore » du tableau de bord."><figcaption>La page « Clore la démarche », ouverte par le bouton « Clore » du tableau de bord.</figcaption></figure>
+
+  <h2 id="ch6-exports">Exporter</h2>
+  <p>Les exports se demandent depuis l’espace instructeur ; chacun ne contient que les dossiers des équipes de l’agent qui le demande.</p>
+  <ol class="etapes">
+    <li>Sur la liste des dossiers de la démarche, ouvrez l’onglet <span class="ui">au total</span>, puis cliquez sur <span class="ui">Télécharger N dossiers</span> (N est le nombre de dossiers de l’onglet). L’export ne contient que les dossiers de l’onglet ouvert.</li>
+    <li>Choisissez l’onglet <span class="ui">À partir d’un modèle</span>, puis le modèle dans <span class="ui">Sélectionner le modèle d’export</span> :
+      <ul>
+        <li><span class="ui">Pièces nommées selon la notice</span> : une archive ZIP, un dossier par candidat, les pièces nommées comme le demande la notice, la fiche de renseignements en PDF, sans les pièces d’identité (annexe B) ;</li>
+        <li><span class="ui">Alimentation du SIRH</span> : un tableur Excel d’une ligne par dossier et de 39 colonnes, sans pièce ni annotation privée (annexe C).</li>
+      </ul>
+    </li>
+    <li>Cliquez sur <span class="ui">Demander l’export</span>. L’export se prépare en quelques minutes ; retrouvez-le dans le menu <span class="ui">Téléchargements</span>, <span class="ui">Liste des exports</span>, et téléchargez-le aussitôt.</li>
+  </ol>
+  <figure class="etroite"><img src="images/t11.png" alt="La fenêtre de téléchargement, onglet « À partir d’un modèle »."><figcaption>La fenêtre de téléchargement, onglet « À partir d’un modèle ».</figcaption></figure>
+  <p>Un export reste téléchargeable 32 heures après sa génération, puis il est supprimé. Les deux modèles appartiennent à l’équipe « Section administration élèves » et sont partagés avec l’autre : seuls les instructeurs de la première peuvent les modifier, depuis <span class="ui">Configurer les modèles d’export</span>.</p>
+  <figure><img src="images/t11-liste.png" alt="La liste des exports : chacun reste téléchargeable 32 heures après sa génération."><figcaption>La liste des exports : chacun reste téléchargeable 32 heures après sa génération.</figcaption></figure>
+  <div class="encadre attention">
+    <div class="titre">Accents dans les noms de fichiers</div>
+    <p>L’archive enregistre les noms de dossiers et de fichiers sans indiquer qu’ils sont en UTF-8. L’Explorateur de Windows peut alors afficher de travers les lettres accentuées des noms (« Zoé »). Le contenu des fichiers n’est pas touché. Faites un essai sur un poste de l’école avant la campagne, et prévenez l’exploitant si les noms sont illisibles.</p>
+  </div>
+  <p>Depuis l’espace administrateur, le bouton <span class="ui">Télécharger</span> du tableau de bord ouvre la page « Archives » : <span class="ui">Télécharger tous les dossiers</span> y donne l’export standard de toutes les équipes, sans les modèles, et la page propose des archives mensuelles des dossiers terminés.</p>
+
+  <h2 id="ch6-decision">Décider</h2>
+  <p>La décision se prend une fois l’archive et le tableur téléchargés, avant le jour de l’intégration. Sur le dossier en instruction, cliquez sur <span class="ui">Rendre une décision</span>, puis sur <span class="ui">Accepter le dossier</span>, <span class="ui">Refuser le dossier</span> ou <span class="ui">Classer sans suite le dossier</span>, et sur <span class="ui">Valider la décision</span>. La motivation est facultative pour une acceptation, obligatoire dans les deux autres cas ; le candidat la lit sur la page de son dossier. Il reçoit un courriel, qui garde le texte de la plateforme.</p>
+  <p>Pour décider plusieurs dossiers à la fois, suivez-les, ouvrez l’onglet <span class="ui">suivis par moi</span>, cochez-les, puis cliquez sur <span class="ui">Rendre une décision</span> : la fenêtre « Rendre une décision sur les dossiers » s’ouvre.</p>
+  <div class="encadre attention">
+    <div class="titre">Avant de décider</div>
+    <p>Vérifiez que l’archive des pièces de ce dossier a été téléchargée : les pièces sensibles sont supprimées à l’instant de la décision, et la plateforme les affiche ensuite comme des pièces non fournies.</p>
+  </div>
+  <p>Pour un candidat qui renonce, classez le dossier sans suite : sans décision, ses pièces resteraient sur la plateforme.</p>
+
+  <h2 id="ch6-integration">Le jour de l’intégration</h2>
+  <p>Les annotations privées restent modifiables après la décision. Une fois les originaux vus, l’instructeur ouvre le dossier (onglet <span class="ui">traités</span>), puis <span class="ui">Annotations privées</span>, et coche « Pièces originales vérifiées le jour de l’intégration ». Cette trace reste sur la plateforme ; elle ne figure pas dans l’archive, générée avant la décision.</p>
+  <div class="encadre attention">
+    <div class="titre">Trois mois après la décision, le dossier disparaît</div>
+    <p>Décidez dans les trois mois qui précèdent le jour de l’intégration. Si l’intégration doit avoir lieu plus tard, l’instructeur prolonge le dossier avec <span class="ui">Conserver un mois de plus</span>, proposé quand il approche de son expiration.</p>
+  </div>
+</section>
+
+<section class="chapitre">
+  <h1 id="ch7"><span class="numero">Chapitre 7</span>Données personnelles et conservation</h1>
+  <p>Le dossier d’un candidat réunit son état civil, sa situation familiale, ses coordonnées, celles de ses parents et de la personne à prévenir, son numéro de sécurité sociale, ses coordonnées bancaires et ses pièces d’identité. Ce chapitre dit ce que la plateforme en fait sans intervention, et ce qui dépend de vous.</p>
+
+  <h2 id="ch7-delais">Ce que la plateforme supprime, et quand</h2>
+  <p>La plateforme ne supprime rien tant qu’aucune décision n’est prise sur un dossier : un dossier déposé et jamais décidé, et ses pièces d’identité, restent sur la plateforme sans limite de durée.</p>
+  <table>
+    <thead>
+      <tr><th>Objet</th><th>Ce que fait la plateforme</th><th>Quand</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>Pièces d’identité, acte de naissance, justificatifs de famille, livret de famille, justificatif de sécurité sociale, RIB</td><td>Suppression définitive</td><td>À la décision : acceptation, refus ou classement sans suite</td></tr>
+      <tr><td>Dossier décidé</td><td>Courriel d’avertissement au candidat, puis masquage, puis destruction</td><td>Avertissement deux semaines avant l’échéance ; masquage 3 mois après la décision ; destruction deux semaines plus tard</td></tr>
+      <tr><td>Dossier déposé sans décision</td><td>Aucune suppression</td><td>Jamais, tant qu’il reste en construction ou en instruction</td></tr>
+      <tr><td>Brouillon jamais déposé</td><td>Destruction</td><td>3 mois après sa dernière modification</td></tr>
+      <tr><td>Brouillon créé par un lien prérempli et rattaché à aucun compte</td><td>Destruction</td><td>Deux semaines</td></tr>
+      <tr><td>Archive des pièces et tableur générés</td><td>Destruction du fichier sur la plateforme</td><td>32 heures après leur génération, que la décision soit prise ou non</td></tr>
+    </tbody>
+  </table>
+  <p>Un instructeur peut prolonger la conservation d’un dossier décidé proche de son expiration (<span class="ui">Conserver un mois de plus</span>), ou le restaurer pendant les deux semaines où il est masqué. Après destruction, la plateforme garde une trace réduite du dossier : son numéro, son état et ses dates.</p>
+
+  <h2 id="ch7-vous">Ce qui dépend de vous</h2>
+  <ul class="controle">
+    <li>Faire prendre une décision sur chaque dossier, y compris ceux des candidats qui renoncent : c’est la décision qui déclenche les suppressions.</li>
+    <li>Ne pas allonger la durée de conservation de 3 mois sans l’accord du DPD : le texte d’information lu par les candidats l’annonce.</li>
+    <li>Garder le contact du DPD à jour : le texte d’information renvoie au service indiqué en bas de page et, s’il y figure, au DPD.</li>
+    <li>Faire supprimer des postes de travail les archives et tableurs téléchargés une fois les données reprises dans les systèmes de l’école : hors de la plateforme, leur conservation relève de l’école.</li>
+    <li>Retirer de chaque équipe les instructeurs qui quittent le service.</li>
+  </ul>
+
+  <h2 id="ch7-protections">Les protections déjà en place</h2>
+  <ul>
+    <li>Les pièces d’identité sont filigranées au dépôt et n’apparaissent ni dans l’archive ni dans les exports : les instructeurs les vérifient à l’écran.</li>
+    <li>Chaque équipe ne voit que ses dossiers.</li>
+    <li>Le tableur pour le SIRH ne contient aucune pièce ni aucune annotation privée.</li>
+    <li>Le nom qu’un lien prérempli peut porter est retiré des journaux de l’application, de la mesure d’audience et des rapports d’erreur.</li>
+    <li>Le candidat dépose en son nom : la plateforme refuse le dépôt pour le compte d’un tiers.</li>
+  </ul>
+
+  <div class="encadre">
+    <div class="titre">Le dossier RGPD</div>
+    <p>Un dossier séparé, « Intégration EAE – dossier RGPD de la démarche » (<code>doc/eae/dossier-rgpd-eae.pdf</code>, fourni avec ce manuel), contient le projet de fiche pour le registre des traitements et les questions à faire trancher par le DPD avant la publication. Ce manuel n’en reprend que ce qui concerne l’administration de la démarche.</p>
+  </div>
+</section>
+
+<section class="chapitre">
+  <h1 id="ch8"><span class="numero">Chapitre 8</span>Préparer la promotion suivante</h1>
+
+  <h2 id="ch8-regenerer">Générer une nouvelle démarche plutôt que cloner</h2>
+  <p>Pour la promotion suivante, demandez à l’exploitant de lancer à nouveau le générateur (chapitre 2), avec la nouvelle date limite. Ne clonez pas la démarche de l’année précédente : le clonage ne reprend pas tout ce que le générateur règle, en particulier les modèles d’export et la date limite.</p>
+  <p>La nouvelle démarche arrive sans service et sans instructeur : reprenez le chapitre 3 (le service existe déjà, il suffit de le choisir), puis le chapitre 4 et son encadré « Une seule démarche par adresse ».</p>
+  <p>Une fois la nouvelle démarche publiée, l’ancienne peut rester close : ses dossiers restent consultables par les instructeurs jusqu’à leur suppression automatique. Une démarche en trop jamais publiée peut être supprimée.</p>
+
+  <h2 id="ch8-revue">La revue annuelle</h2>
+  <p>La revue des données demandées se fait au moment de régénérer la démarche :</p>
+  <ul class="controle">
+    <li>Comparer la liste des pièces du formulaire à la notice d’intégration de l’année.</li>
+    <li>Retirer toute pièce que l’administration détient déjà ou n’utilise plus.</li>
+    <li>Réexaminer les données des parents : sont-elles encore exploitées, et par qui ?</li>
+    <li>Vérifier la liste des pièces dispensées au recrutement interne.</li>
+    <li>Relire le texte d’information et la durée de conservation avec le DPD.</li>
+    <li>Vérifier que tous les dossiers de la promotion précédente ont reçu une décision.</li>
+    <li>Retirer les instructeurs qui ont quitté l’un des deux services.</li>
+    <li>Vérifier que les concours et les durées de scolarité du formulaire sont toujours ceux du décret n° 2008-943 et des arrêtés de concours de l’année.</li>
+    <li>Mettre à jour la fiche du registre des traitements si une rubrique a changé.</li>
+  </ul>
+  <p>Toute modification du formulaire décidée lors de cette revue se fait dans le générateur, par l’exploitant, pour qu’elle vaille pour les promotions suivantes.</p>
+</section>
+
+<section class="chapitre">
+  <h1 id="ch9"><span class="numero">Chapitre 9</span>Limites connues et questions fréquentes</h1>
+
+  <h2 id="ch9-limites">Ce que la plateforme ne permet pas</h2>
+  <table>
+    <thead>
+      <tr><th>Limite</th><th>Conséquence pratique</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>Un champ ne peut pas être caché à une partie des instructeurs d’un dossier</td><td>Le volet médical reste hors de la plateforme.</td></tr>
+      <tr><td>Un lien prérempli peut aussi remplir les annotations privées</td><td>Elles ne partent pas dans le tableur pour le SIRH, mais l’archive les imprime : les instructeurs les vident dès l’arrivée du dossier (chapitre 6).</td></tr>
+      <tr><td>L’archive ne signale pas que ses noms de fichiers sont en UTF-8</td><td>Sous Windows, les accents des noms peuvent s’afficher de travers (chapitre 6).</tr>
+      <tr><td>Une valeur préremplie reste modifiable par le candidat</td><td>Le concours et le corps se vérifient sur la convocation.</td></tr>
+      <tr><td>La date limite est aussi la date de clôture</td><td>La nuit qui suit, la démarche se ferme.</td></tr>
+      <tr><td>Le rappel avant la date limite est un courriel unique au texte fixe</td><td>Il part la veille, du lundi au vendredi, aux seuls candidats qui ont un brouillon.</td></tr>
+      <tr><td>Une demande de correction ne vise pas une pièce précise</td><td>Une seule demande peut être en attente par dossier, et le courriel envoyé au candidat ne reprend pas le message de l’instructeur.</td></tr>
+      <tr><td>Le formulaire n’existe qu’en français</td><td>La plateforme ne stocke qu’une langue par démarche.</td></tr>
+      <tr><td>Après la décision, une pièce supprimée s’affiche comme une pièce non fournie</td><td>Rien à l’écran ne dit qu’elle a été supprimée : la décision ne se prend qu’après avoir téléchargé l’archive.</td></tr>
+      <tr><td>FranceConnect se règle pour toute l’instance</td><td>L’exploitant l’active ; la démarche préremplit alors la date de naissance des candidats qui l’utilisent.</td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="ch9-faq">Questions fréquentes</h2>
+  <h3>Un candidat a utilisé deux fois son lien : il a deux dossiers.</h3>
+  <p>Chaque visite du lien commence un nouveau dossier. Le candidat garde celui qu’il a le plus avancé et supprime l’autre depuis <span class="ui">Mes dossiers</span> ; un brouillon rattaché à aucun compte disparaît seul au bout de deux semaines. La convocation doit dire d’utiliser le lien une fois, puis de revenir par son compte.</p>
+  <h3>Un candidat s’est trompé de type de recrutement.</h3>
+  <p>Tant que son dossier est en construction, il corrige sa réponse : les pièces demandées changent et le dossier passe dans l’autre équipe. S’il est en instruction, demandez-lui une correction : le dossier redevient modifiable. L’onglet <span class="ui">Réaffectation</span> du dossier le change d’équipe, mais y laisse la mauvaise réponse et les mauvaises pièces.</p>
+  <h3>Un candidat ne parvient pas à se connecter.</h3>
+  <p>Il clique sur <span class="ui">Mot de passe oublié ?</span> et vérifie ses courriers indésirables. S’il ne reçoit toujours rien, ou s’il s’est trompé d’adresse en créant son compte, prévenez l’exploitant, qui peut renvoyer le courriel de confirmation.</p>
+  <h3>Un candidat n’a pas déposé avant la date limite.</h3>
+  <p>La plateforme ne prolonge pas le délai pour un seul candidat. Vous pouvez rouvrir la démarche pour tous (chapitre 6) ; sinon, le candidat transmet ses pièces par le circuit que l’école lui indique.</p>
+  <h3>Un instructeur quitte le service pendant la campagne.</h3>
+  <p>Ajoutez d’abord son remplaçant, puis retirez-le : le dernier instructeur d’une équipe ne peut pas être retiré. Les dossiers restent dans l’équipe.</p>
+  <h3>Un candidat ne reçoit pas l’accusé de dépôt.</h3>
+  <p>Faites vérifier ses courriers indésirables. L’attestation de dépôt se télécharge aussi depuis la page de son dossier. Si aucun candidat ne reçoit rien, prévenez l’exploitant : l’accusé ne part pas quand le service de fabrication des PDF de l’instance est arrêté.</p>
+  <h3>Une archive a disparu de la liste des exports.</h3>
+  <p>Elle est supprimée 32 heures après sa génération. Tant que les dossiers n’ont pas reçu de décision, il suffit d’en générer une nouvelle ; après la décision, les pièces sensibles ne sont plus sur la plateforme.</p>
+  <h3>Une case « Pièces originales vérifiées » est cochée alors que personne ne l’a cochée.</h3>
+  <p>Le lien de dépôt permet au candidat de la cocher. Décochez-la et effacez les observations déjà saisies avant toute archive ou tout export (chapitre 6).</p>
+</section>
+
+<section class="chapitre">
+  <h1 id="annexes"><span class="numero">Annexes</span>Pièces, fichiers et colonnes</h1>
+
+  <h2 id="annexe-0">Les concours et les durées de scolarité</h2>
+  <p>Le formulaire reprend les voies d’admission de l’article 4 du décret n° 2008-943 du 12 septembre 2008 (statut des officiers de l’air, des officiers mécaniciens de l’air et des officiers des bases de l’air) et les durées de scolarité de son article 12.</p>
+  <table>
+    <thead>
+      <tr><th>Recrutement</th><th>Concours proposés</th><th>Durée de scolarité</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>Externe</td><td>Concours sur épreuves, filières MP, MPI, PC, PSI (1° de l’article 4)</td><td>3 ans</td></tr>
+      <tr><td>Externe</td><td>Concours sur titres, licence option « sciences » ou « sciences politiques » (2°)</td><td>3 ans</td></tr>
+      <tr><td>Externe</td><td>Concours sur titres, master (3°)</td><td>1 an</td></tr>
+      <tr><td>Interne</td><td>Concours interne sur titres (4°)</td><td>2 ans, ou 1 an sur décision de la direction des ressources humaines</td></tr>
+      <tr><td>Interne</td><td>Concours interne sur épreuves, filière ST ou SHS (5°)</td><td>2 ans, ou 1 an sur décision de la direction des ressources humaines</td></tr>
+    </tbody>
+  </table>
+  <p>Le recrutement interne s’adresse aux militaires non officiers qui ont au moins trois ans de service. Le formulaire ne contrôle pas la cohérence entre le concours et la durée de scolarité : les instructeurs la vérifient sur la convocation.</p>
+
+  <h2 id="annexe-a">A. Les pièces demandées</h2>
+  <p>Le formulaire demande 23 pièces. La plupart n’apparaissent que si la réponse du candidat les rend nécessaires : la colonne « Quand » le précise. Les trois pièces d’identité sont filigranées au dépôt et ne figurent dans aucune archive.</p>
+  <table>
+    <thead>
+      <tr><th>Pièce</th><th>Quand</th><th>Supprimée à la décision</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>État signalétique et des services</td><td>Recrutement interne, facultatif</td><td>Non</td></tr>
+      <tr><td>Lettre de convocation</td><td>Toujours</td><td>Non</td></tr>
+      <tr><td>Relevé de notes au concours</td><td>Toujours</td><td>Non</td></tr>
+      <tr><td>Acte de naissance</td><td>Toujours</td><td>Oui</td></tr>
+      <tr><td>Carte nationale d’identité (recto) ou passeport</td><td>Toujours</td><td>Oui</td></tr>
+      <tr><td>Carte nationale d’identité (verso)</td><td>Facultatif</td><td>Oui</td></tr>
+      <tr><td>Passeport étranger</td><td>Double nationalité</td><td>Oui</td></tr>
+      <tr><td>Document officiel attestant la double nationalité</td><td>Double nationalité</td><td>Non</td></tr>
+      <tr><td>Justificatifs de situation de famille</td><td>Candidat qui n’est pas célibataire, ou qui a des enfants</td><td>Oui</td></tr>
+      <tr><td>Livret de famille</td><td>Même condition, facultatif</td><td>Oui</td></tr>
+      <tr><td>Diplômes ou relevés de notes à partir du baccalauréat</td><td>Toujours</td><td>Non</td></tr>
+      <tr><td>Photo d’identité</td><td>Concours sur titre, option « sciences politiques » (inscription à l’IEP d’Aix-en-Provence)</td><td>Non</td></tr>
+      <tr><td>Attestation PSC1</td><td>Candidat qui détient l’attestation</td><td>Non</td></tr>
+      <tr><td>Attestation de participation à la journée défense et citoyenneté (JDC)</td><td>Recrutement externe</td><td>Non</td></tr>
+      <tr><td>Contrats d’engagement</td><td>Recrutement externe avec antécédents militaires, facultatif</td><td>Non</td></tr>
+      <tr><td>Convocations aux périodes de réserve</td><td>Même condition, facultatif</td><td>Non</td></tr>
+      <tr><td>Fiches de solde</td><td>Même condition, facultatif</td><td>Non</td></tr>
+      <tr><td>Décision de dénonciation ou de résiliation du contrat de réserve</td><td>Même condition, facultatif</td><td>Non</td></tr>
+      <tr><td>État des services antérieurs dans d’autres armées</td><td>Même condition, facultatif</td><td>Non</td></tr>
+      <tr><td>Attestation de l’employeur vous libérant de votre emploi civil</td><td>Recrutement externe, candidat qui occupe un emploi civil</td><td>Non</td></tr>
+      <tr><td>Permis de conduire (recto et verso)</td><td>Candidat titulaire du permis de conduire</td><td>Non</td></tr>
+      <tr><td>Carte vitale (recto) ou attestation de droits</td><td>Recrutement externe</td><td>Oui</td></tr>
+      <tr><td>Relevé d’identité bancaire (RIB)</td><td>Recrutement externe</td><td>Oui</td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="annexe-b">B. Les fichiers de l’archive des pièces</h2>
+  <p>Le modèle d’export <span class="ui">Pièces nommées selon la notice</span> range chaque dossier dans un dossier <code>Nom_Prénom_numéro</code> et nomme chaque fichier <code>Nom_Prénom_Pièce</code>, comme le demande la notice. La plateforme termine chaque nom par le rang du fichier (<code>-01</code>, puis <code>-02</code>… si le candidat a déposé plusieurs fichiers pour une même pièce) : <code>Nom_Prénom_Convocation-01.pdf</code>.</p>
+  <table>
+    <thead>
+      <tr><th>Fichier</th><th>Contenu</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>Nom_Prénom_FicheRens</code></td><td>Le dossier complet en PDF : réponses du candidat, annotations privées, messagerie</td></tr>
+      <tr><td><code>Nom_Prénom_EtatSignaletique</code></td><td>État signalétique et des services</td></tr>
+      <tr><td><code>Nom_Prénom_Convocation</code></td><td>Lettre de convocation</td></tr>
+      <tr><td><code>Nom_Prénom_NotesConcours</code></td><td>Relevé de notes au concours</td></tr>
+      <tr><td><code>Nom_Prénom_ActeNaissance</code></td><td>Acte de naissance</td></tr>
+      <tr><td><code>Nom_Prénom_Ambassade</code></td><td>Document officiel attestant la double nationalité</td></tr>
+      <tr><td><code>Nom_Prénom_Famille</code></td><td>Justificatifs de situation de famille</td></tr>
+      <tr><td><code>Nom_Prénom_LivretFamille</code></td><td>Livret de famille</td></tr>
+      <tr><td><code>Nom_Prénom_Scolarite</code></td><td>Diplômes ou relevés de notes</td></tr>
+      <tr><td><code>Nom_Prénom_PhotoIdentite</code></td><td>Photo d’identité</td></tr>
+      <tr><td><code>Nom_Prénom_PSC1</code></td><td>Attestation PSC1</td></tr>
+      <tr><td><code>Nom_Prénom_JDC</code></td><td>Attestation JDC</td></tr>
+      <tr><td><code>Nom_Prénom_ContratsReserve</code></td><td>Contrats d’engagement</td></tr>
+      <tr><td><code>Nom_Prénom_ConvocationsReserve</code></td><td>Convocations aux périodes de réserve</td></tr>
+      <tr><td><code>Nom_Prénom_SoldesReserve</code></td><td>Fiches de solde</td></tr>
+      <tr><td><code>Nom_Prénom_DenonciationReserve</code></td><td>Dénonciation ou résiliation du contrat de réserve</td></tr>
+      <tr><td><code>Nom_Prénom_EtatsServices</code></td><td>Services antérieurs dans d’autres armées</td></tr>
+      <tr><td><code>Nom_Prénom_AttestationEmployeur</code></td><td>Attestation de l’employeur</td></tr>
+      <tr><td><code>Nom_Prénom_Permis</code></td><td>Permis de conduire</td></tr>
+      <tr><td><code>Nom_Prénom_SecuriteSociale</code></td><td>Carte vitale ou attestation de droits</td></tr>
+      <tr><td><code>Nom_Prénom_RIB</code></td><td>Relevé d’identité bancaire</td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="annexe-c">C. Les colonnes du tableur pour le SIRH</h2>
+  <p>Le modèle <span class="ui">Alimentation du SIRH</span> produit un tableur Excel d’une ligne par dossier et de 39 colonnes, dans cet ordre. Il ne contient ni pièce ni annotation privée. Les colonnes oui/non s’affichent <em>VRAI</em> ou <em>FAUX</em> dans un tableur en français ; les dates sont reconnues comme des dates (tri et calculs possibles).</p>
+  <ol class="colonnes">
+    <li>N° dossier</li>
+    <li>État</li>
+    <li>Déposé le</li>
+    <li>Passé en instruction le</li>
+    <li>Traité le</li>
+    <li>Groupe instructeur</li>
+    <li>Civilité</li>
+    <li>Nom</li>
+    <li>Prénom</li>
+    <li>Adresse électronique</li>
+    <li>Type de recrutement</li>
+    <li>Concours</li>
+    <li>Concours interne</li>
+    <li>Grade</li>
+    <li>Unité et base</li>
+    <li>NIA actuel</li>
+    <li>Date d’entrée en service</li>
+    <li>Corps</li>
+    <li>Durée de scolarité</li>
+    <li>Nom marital</li>
+    <li>Prénoms</li>
+    <li>Date de naissance</li>
+    <li>Ville de naissance</li>
+    <li>Pays de naissance</li>
+    <li>Département de naissance</li>
+    <li>Double nationalité</li>
+    <li>Autre nationalité</li>
+    <li>Date d’acquisition</li>
+    <li>Mode d’acquisition</li>
+    <li>Situation familiale</li>
+    <li>Nombre d’enfants</li>
+    <li>Téléphone</li>
+    <li>Adresse</li>
+    <li>Code postal</li>
+    <li>Commune</li>
+    <li>INE</li>
+    <li>NID</li>
+    <li>NIA</li>
+    <li>Permis de conduire</li>
+  </ol>
+
+  <h2 id="annexe-d">D. Glossaire</h2>
+  <dl class="glossaire">
+    <dt>Administrateur</dt>
+    <dd>Personne qui règle et publie la démarche, et nomme les instructeurs. Il ne voit les dossiers que s’il est aussi instructeur d’une équipe.</dd>
+    <dt>Annotation privée</dt>
+    <dd>Champ rempli par les instructeurs, que le candidat ne voit pas. La démarche EAE en compte deux, sous les consignes d’instruction.</dd>
+    <dt>Brouillon</dt>
+    <dd>Dossier commencé et pas encore déposé. Une démarche qui n’est pas encore publiée est aussi dite en brouillon (ou « en test »).</dd>
+    <dt>Date limite</dt>
+    <dd>Dernier jour de dépôt. La démarche se ferme d’elle-même la nuit suivante.</dd>
+    <dt>Dossier en construction, en instruction</dt>
+    <dd>Dossier déposé, que le candidat peut encore modifier ; dossier en cours d’examen, qu’il ne peut plus modifier sauf demande de correction.</dd>
+    <dt>Équipe (groupe instructeur)</dt>
+    <dd>Ensemble d’instructeurs qui reçoit une partie des dossiers. La démarche EAE en a deux : « Section administration élèves » et « Bureau des ressources humaines ».</dd>
+    <dt>Exploitant de l’instance</dt>
+    <dd>Équipe qui installe et maintient la plateforme de l’école. Elle seule lance le générateur, fabrique les liens préremplis et active FranceConnect.</dd>
+    <dt>Instructeur</dt>
+    <dd>Agent qui examine les dossiers de son équipe, demande des corrections, exporte et décide.</dd>
+    <dt>Lien prérempli</dt>
+    <dd>Lien vers la démarche qui renseigne déjà le type de recrutement, le concours, le corps et, si on le souhaite, le nom du candidat.</dd>
+    <dt>Routage</dt>
+    <dd>Attribution automatique d’un dossier à une équipe selon une réponse du formulaire, ici le type de recrutement.</dd>
+    <dt>SIRH</dt>
+    <dd>Système d’information des ressources humaines de l’école, que le tableur d’export alimente.</dd>
+  </dl>
+
+  <h2 id="annexe-e">E. Fiche pour l’exploitant de l’instance</h2>
+  <h3>Créer la démarche</h3>
+  <ol class="etapes">
+    <li>Se connecter à l’espace d’administration de l’instance (le « Manager ») et ouvrir <span class="ui">Maintenance Tasks</span>.</li>
+    <li>Choisir la tâche <code>Maintenance::T20261113CreateEaeIntegrationProcedureTask</code>.</li>
+    <li>Remplir <code>administrateur_email</code>, <code>lien_dpo</code> et <code>deadline</code> (chapitre 2), puis lancer la tâche (<span class="ui">Run</span>). En cas d’erreur (adresse inconnue, date refusée), rien n’est créé.</li>
+  </ol>
+  <h3>Fabriquer les liens préremplis</h3>
+  <p>Une fois la démarche publiée, depuis une console de l’application, avec la liste reçue de l’administrateur :</p>
+  <pre>procedure = Procedure.find(NUMERO)
+liens = ProcedureTemplates::EaeIntegration::PrefillLink.csv(procedure, File.read("candidats.csv"))
+File.write("liens.csv", "\uFEFF#{liens}")</pre>
+  <p>La liste est acceptée en UTF-8 ou en Windows-1252, avec « ; » ou « , » comme séparateur. Une valeur inconnue arrête la commande en nommant la ligne. Le fichier <code>liens.csv</code> reprend la liste avec une colonne <code>lien</code>.</p>
+  <h3>À savoir aussi</h3>
+  <ul>
+    <li>L’accusé de dépôt et l’attestation exigent le serveur de fabrication des PDF de l’instance (<code>WEASYPRINT_URL</code>).</li>
+    <li>FranceConnect se règle pour toute l’instance ; le dépôt pour un tiers et l’exigence de FranceConnect+ se règlent démarche par démarche, dans le Manager.</li>
+    <li>Le générateur se trouve dans <code>app/lib/procedure_templates/eae_integration.rb</code> : toute évolution du formulaire s’y fait, pour valoir aux promotions suivantes.</li>
+  </ul>
+</section>
+
+</body>
+</html>
