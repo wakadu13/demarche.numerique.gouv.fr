@@ -69,7 +69,6 @@
 <ol>
 <li><a href="#ch-versement-qui">Qui reçoit quoi</a></li>
 <li><a href="#ch-versement-etapes">La procédure de versement</a></li>
-<li><a href="#ch-versement-ecole">Ce que l’école doit fixer avant la première campagne</a></li>
 </ol></li>
 <li><a href="#ch7">Chapitre 8 – Données personnelles et conservation</a>
 <ol>
@@ -552,11 +551,11 @@
   <p>Depuis l’espace administrateur, le bouton <span class="ui">Télécharger</span> du tableau de bord ouvre la page « Archives » : <span class="ui">Télécharger tous les dossiers</span> y donne l’export standard de toutes les équipes, sans les modèles, et la page propose des archives mensuelles des dossiers terminés.</p>
 
   <h2 id="ch6-decision">Décider</h2>
-  <p>La décision se prend une fois l’archive et le tableur téléchargés, avant le jour de l’intégration. Sur le dossier en instruction, cliquez sur <span class="ui">Rendre une décision</span>, puis sur <span class="ui">Accepter le dossier</span>, <span class="ui">Refuser le dossier</span> ou <span class="ui">Classer sans suite le dossier</span>, et sur <span class="ui">Valider la décision</span>. La motivation est facultative pour une acceptation, obligatoire dans les deux autres cas ; le candidat la lit sur la page de son dossier. Il reçoit un courriel, qui garde le texte de la plateforme.</p>
+  <p>La décision se prend une fois le versement confirmé par les destinataires (chapitre 7), avant le jour de l’intégration. Sur le dossier en instruction, cliquez sur <span class="ui">Rendre une décision</span>, puis sur <span class="ui">Accepter le dossier</span>, <span class="ui">Refuser le dossier</span> ou <span class="ui">Classer sans suite le dossier</span>, et sur <span class="ui">Valider la décision</span>. La motivation est facultative pour une acceptation, obligatoire dans les deux autres cas ; le candidat la lit sur la page de son dossier. Il reçoit un courriel, qui garde le texte de la plateforme.</p>
   <p>Pour décider plusieurs dossiers à la fois, suivez-les, ouvrez l’onglet <span class="ui">suivis par moi</span>, cochez-les, puis cliquez sur <span class="ui">Rendre une décision</span> : la fenêtre « Rendre une décision sur les dossiers » s’ouvre.</p>
   <div class="encadre attention">
     <div class="titre">Avant de décider</div>
-    <p>Vérifiez que l’archive des pièces de ce dossier a été téléchargée : les pièces sensibles sont supprimées à l’instant de la décision, et la plateforme les affiche ensuite comme des pièces non fournies.</p>
+    <p>Vérifiez que les pièces de ce dossier ont été versées et que leur réception est confirmée (chapitre 7) : les pièces sensibles sont supprimées à l’instant de la décision, et la plateforme les affiche ensuite comme des pièces non fournies.</p>
   </div>
   <p>Pour un candidat qui renonce, classez le dossier sans suite : sans décision, ses pièces resteraient sur la plateforme.</p>
 
@@ -570,10 +569,10 @@
 
 <section class="chapitre">
   <h1 id="ch-versement"><span class="numero">Chapitre 7</span>Verser les données dans les systèmes de l’école</h1>
-  <p>La plateforme est un guichet de collecte, pas un lieu de conservation : elle supprime les pièces sensibles à la décision, le dossier trois mois après, et chaque export 32 heures après sa génération. Ce qui doit être conservé est donc versé dans les systèmes de l’école, qui portent leurs propres habilitations : le système d’information des ressources humaines (SIRH) pour les données, le dossier administratif de l’élève pour les pièces. Seules les personnes qui ont le droit d’en connaître y accèdent.</p>
+  <p>La plateforme est un guichet de collecte, pas un lieu de conservation : elle supprime les pièces sensibles à la décision, le dossier environ trois mois après, et chaque export 32 heures après sa génération. Ce qui doit être conservé est donc versé dans les systèmes de l’école, par exemple le système d’information des ressources humaines (SIRH) pour les données et le dossier administratif de l’élève pour les pièces. Seules les personnes habilitées qui ont besoin d’en connaître doivent y accéder.</p>
 
   <h2 id="ch-versement-qui">Qui reçoit quoi</h2>
-  <p>Le tableau répartit les données par destinataire. La dernière colonne est à compléter par l’école, avec l’accord du délégué à la protection des données et de l’officier de sécurité des systèmes d’information.</p>
+  <p>Le tableau répartit les données par destinataire. La dernière colonne est à compléter par l’école, avec l’avis du DPD et de l’officier de sécurité des systèmes d’information.</p>
   <table>
     <thead>
       <tr><th>Données</th><th>Sous quelle forme</th><th>Destinataire proposé</th><th>Lieu de conservation et personnes habilitées</th></tr>
@@ -584,24 +583,28 @@
       <tr><td>Solde et protection sociale</td><td>Fichiers <code>RIB</code>, <code>SecuriteSociale</code>, <code>AttestationEmployeur</code></td><td>Service chargé de la solde</td><td>À compléter</td></tr>
       <tr><td>Diplômes et formations</td><td>Tableur (INE) ; fichiers <code>Scolarite</code>, <code>PhotoIdentite</code>, <code>PSC1</code></td><td>Service chargé de la scolarité</td><td>À compléter</td></tr>
       <tr><td>Situation militaire</td><td>Tableur (NID, NIA, grade, unité) ; fichiers <code>JDC</code>, <code>EtatSignaletique</code>, <code>ContratsReserve</code>, <code>ConvocationsReserve</code>, <code>SoldesReserve</code>, <code>DenonciationReserve</code>, <code>EtatsServices</code></td><td>Bureau des ressources humaines</td><td>À compléter</td></tr>
-      <tr><td>Coordonnées, parents, personne à prévenir, arrivée, préparation physique</td><td>Fiche de renseignements (<code>FicheRens</code>) ; tableur pour le téléphone et l’adresse</td><td>Encadrement de la promotion</td><td>À compléter</td></tr>
+      <tr><td>Dossier complet</td><td>Fiche de renseignements (<code>FicheRens</code>), le PDF de l’archive</td><td>Section administration élèves ou bureau des ressources humaines, pour le dossier administratif de l’élève</td><td>À compléter</td></tr>
+      <tr><td>Parents, personne à prévenir, arrivée, préparation physique</td><td>Extrait à établir par l’équipe à partir de la fiche de renseignements ; tableur pour le téléphone et l’adresse</td><td>Encadrement de la promotion</td><td>À compléter</td></tr>
       <tr><td>Permis de conduire</td><td>Tableur ; fichier <code>Permis</code></td><td>À désigner par l’école</td><td>À compléter</td></tr>
       <tr><td>Pièces d’identité</td><td>Consultation à l’écran seulement : elles ne figurent dans aucun export</td><td>Les instructeurs de l’équipe</td><td>Aucune copie hors de la plateforme</td></tr>
     </tbody>
   </table>
-  <p>La fiche de renseignements réunit toutes les réponses d’un candidat : ne la remettez qu’aux destinataires qui ont à connaître de l’ensemble du dossier. Les autres reçoivent les seuls fichiers qui les concernent.</p>
+  <p>La fiche de renseignements est le dossier complet : toutes les réponses du candidat, les annotations privées et la messagerie. Certaines réponses ne figurent que là : parents, personne à prévenir, diplômes, antécédents militaires, attestations cochées. Ne la remettez qu’aux destinataires qui ont besoin de connaître l’ensemble du dossier ; les autres reçoivent les seuls fichiers qui les concernent.</p>
+  <p>Le tableur n’est pas découpé : il est importé dans le SIRH, où chaque service lit les données auxquelles il est habilité.</p>
 
   <h2 id="ch-versement-etapes">La procédure de versement</h2>
-  <p>Elle se fait après la clôture et avant toute décision, depuis un poste de travail de l’école.</p>
+  <p>Les instructeurs de chaque équipe la font pour leurs dossiers, après la clôture et avant toute décision, depuis un poste de travail de l’école.</p>
   <ol class="etapes">
     <li>Générez et téléchargez l’archive des pièces et le tableur pour le SIRH, depuis l’onglet <span class="ui">au total</span> (chapitre 6).</li>
-    <li>Contrôlez le compte : l’archive contient un dossier <code>Nom_Prénom_numéro</code> par candidat, le tableur une ligne par candidat, et les deux nombres sont celui de l’onglet.</li>
-    <li>Répartissez les fichiers par destinataire, d’après le tableau ci-dessus : la fin du nom de chaque fichier dit de quelle pièce il s’agit.</li>
+    <li>Contrôlez le compte : l’archive contient un dossier <code>Nom_Prénom_numéro</code> par dossier déposé, le tableur une ligne par dossier, et les deux nombres sont celui de l’onglet, sans filtre actif. Ouvrez quelques dossiers de l’archive pour vérifier que les pièces y sont.</li>
+    <li>Répartissez les fichiers par destinataire, d’après le tableau ci-dessus : le nom de chaque fichier se termine par la pièce et son rang (<code>_RIB-01</code>).</li>
     <li>Déposez chaque lot dans l’espace habilité de son destinataire, et importez le tableur dans le SIRH.</li>
-    <li>Faites confirmer la bonne réception par chaque destinataire.</li>
+    <li>Faites confirmer par chaque destinataire qu’il a reçu et pu ouvrir les fichiers.</li>
     <li>Supprimez les copies du poste de travail : l’archive téléchargée, le tableur, les lots intermédiaires, et videz la corbeille.</li>
     <li>Alors seulement, prenez les décisions sur les dossiers (chapitre 6).</li>
   </ol>
+  <p>Si un destinataire ne confirme pas, ne décidez pas : les pièces restent sur la plateforme tant qu’aucune décision n’est prise. Si l’export a expiré, générez-en un nouveau. Un dossier resté en construction pour une correction, ou corrigé après le versement, est versé de nouveau avant sa décision.</p>
+  <p>La case « Pièces originales vérifiées le jour de l’intégration » est cochée après le versement et disparaît avec le dossier, environ trois mois après la décision. Si l’école veut en garder la trace, elle la reporte dans le dossier administratif de l’élève le jour de l’intégration.</p>
 
   <div class="encadre attention">
     <div class="titre">Les règles à tenir</div>
@@ -614,12 +617,12 @@
     </ul>
   </div>
 
-  <h2 id="ch-versement-ecole">Ce que l’école doit fixer avant la première campagne</h2>
+  <h2 id="ch-versement-ecole" class="avec-suite">Ce que l’école doit fixer avant la première campagne</h2>
   <ul class="controle">
     <li>L’espace de dépôt de chaque destinataire, et la liste des personnes qui y accèdent.</li>
     <li>Le format attendu par le SIRH pour l’import du tableur (annexe C).</li>
     <li>La durée de conservation dans ces systèmes, qui relève de l’école et non de la plateforme.</li>
-    <li>L’accord du délégué à la protection des données et de l’officier de sécurité des systèmes d’information sur l’ensemble.</li>
+    <li>L’avis du DPD et de l’officier de sécurité des systèmes d’information sur l’ensemble.</li>
   </ul>
   <div class="encadre">
     <div class="titre">Une évolution possible</div>
@@ -707,13 +710,13 @@
     <tbody>
       <tr><td>Un champ ne peut pas être caché à une partie des instructeurs d’un dossier</td><td>Le volet médical reste hors de la plateforme.</td></tr>
       <tr><td>Un lien prérempli peut aussi remplir les annotations privées</td><td>Elles ne partent pas dans le tableur pour le SIRH, mais l’archive les imprime : les instructeurs les vident dès l’arrivée du dossier (chapitre 6).</td></tr>
-      <tr><td>L’archive ne signale pas que ses noms de fichiers sont en UTF-8</td><td>Sous Windows, les accents des noms peuvent s’afficher de travers (chapitre 6).</tr>
+      <tr><td>L’archive ne signale pas que ses noms de fichiers sont en UTF-8</td><td>Sous Windows, les accents des noms peuvent s’afficher de travers (chapitre 6).</td></tr>
       <tr><td>Une valeur préremplie reste modifiable par le candidat</td><td>Le concours et le corps se vérifient sur la convocation.</td></tr>
       <tr><td>La date limite est aussi la date de clôture</td><td>La nuit qui suit, la démarche se ferme.</td></tr>
       <tr><td>Le rappel avant la date limite est un courriel unique au texte fixe</td><td>Il part la veille, du lundi au vendredi, aux seuls candidats qui ont un brouillon.</td></tr>
       <tr><td>Une demande de correction ne vise pas une pièce précise</td><td>Une seule demande peut être en attente par dossier, et le courriel envoyé au candidat ne reprend pas le message de l’instructeur.</td></tr>
       <tr><td>Le formulaire n’existe qu’en français</td><td>La plateforme ne stocke qu’une langue par démarche.</td></tr>
-      <tr><td>Après la décision, une pièce supprimée s’affiche comme une pièce non fournie</td><td>Rien à l’écran ne dit qu’elle a été supprimée : la décision ne se prend qu’après avoir téléchargé l’archive.</td></tr>
+      <tr><td>Après la décision, une pièce supprimée s’affiche comme une pièce non fournie</td><td>Rien à l’écran ne dit qu’elle a été supprimée : la décision ne se prend qu’après le versement des pièces (chapitre 7).</td></tr>
       <tr><td>FranceConnect se règle pour toute l’instance</td><td>L’exploitant l’active ; la démarche préremplit alors la date de naissance des candidats qui l’utilisent.</td></tr>
     </tbody>
   </table>

@@ -398,3 +398,10 @@ dl.glossaire dd {
   font-size: 8.5pt;
   color: var(--gris);
 }
+
+h2.avec-suite {
+  break-before: page;
+}
+td:last-child {
+  hyphens: manual;
+}
