@@ -132,7 +132,13 @@ if [ ! -f .dsfr.yml ] && ! grep -qsE '^[[:space:]]*DSFR_ACCEPT_LICENSE[[:space:]
     echo 'DSFR_ACCEPT_LICENSE="1"' >> .env
   fi
 fi
-DSFR_ACCEPT_LICENSE=1 bun install
+# un .dsfr.yml est le moyen du DSFR lui-même : son contrôle signale une
+# nouvelle version des conditions au lieu d'être court-circuité
+if [ -f .dsfr.yml ]; then
+  bun install
+else
+  DSFR_ACCEPT_LICENSE=1 bun install
+fi
 
 echo "== 7/9 Serveur PDF local (attestation de dépôt) =="
 # L'application fait fabriquer ses PDF par un serveur à part. Sans lui,
