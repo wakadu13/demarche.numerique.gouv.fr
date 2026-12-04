@@ -216,9 +216,9 @@ describe Users::DossiersController, type: :controller do
 
       before { procedure.update!(for_tiers_enabled: false) }
 
-      it 'keeps the application in the name of its applicant' do
+      it 'keeps the application in the name of its applicant, without a mandataire' do
         subject
-        expect(dossier.reload.for_tiers).to be false
+        expect(dossier.reload).to have_attributes(for_tiers: false, mandataire_first_name: nil, mandataire_last_name: nil)
         expect(response).to redirect_to(brouillon_dossier_path(dossier))
       end
 

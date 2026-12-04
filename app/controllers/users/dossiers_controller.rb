@@ -178,7 +178,8 @@ module Users
       @dossier.assign_for_tiers(filed_for_tiers?(dossier_params[:for_tiers]), identity_source:)
 
       sanitized_params = dossier_params.merge(for_tiers: @dossier.for_tiers)
-      if identity_source.mandataire_locked?
+      # a mandataire only goes with an application filed for a third party
+      if identity_source.mandataire_locked? || !@dossier.for_tiers?
         sanitized_params = sanitized_params.except(:mandataire_first_name, :mandataire_last_name)
       end
       if (locked_fields = identity_source.individual_locked_fields).any?
