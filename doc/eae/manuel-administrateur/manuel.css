@@ -399,9 +399,19 @@ dl.glossaire dd {
   color: var(--gris);
 }
 
-h2.avec-suite {
-  break-before: page;
-}
 td:last-child {
   hyphens: manual;
+}
+
+.ui {
+  hyphens: manual;
+}
+table.valeurs td {
+  hyphens: manual;
+}
+table.valeurs td:nth-child(2) {
+  min-width: 34mm;
+}
+dl.glossaire dd {
+  break-before: avoid;
 }
