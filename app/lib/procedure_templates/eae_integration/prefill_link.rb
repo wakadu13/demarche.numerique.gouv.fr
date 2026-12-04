@@ -22,7 +22,7 @@ module ProcedureTemplates
     #   links = ProcedureTemplates::EaeIntegration::PrefillLink.csv(procedure, File.read("candidats.csv"))
     #   File.write("liens.csv", "\uFEFF#{links}")
     class PrefillLink
-      FIELDS = [:recruitment, :entrance_exam, :corps].freeze
+      FIELDS = [:recruitment, :entrance_exam, :internal_entrance_exam, :corps].freeze
       CSV_HEADERS = { "nom" => :last_name, "prenom" => :first_name, "recrutement" => :recruitment, "concours" => :entrance_exam, "corps" => :corps }.freeze
       CSV_LINK_HEADER = "lien"
       # What another encoding leaves once read as Windows-1252: UTF-8 puts
@@ -83,6 +83,8 @@ module ProcedureTemplates
 
       def url(last_name: nil, first_name: nil, **values)
         identity = { "identite_nom" => last_name, "identite_prenom" => first_name }.compact_blank
+        # one « concours » for the school, two fields in the form
+        values[:internal_entrance_exam] = values.delete(:entrance_exam) if values[:entrance_exam].in?(INTERNAL_ENTRANCE_EXAMS)
 
         Rails.application.routes.url_helpers.commencer_url(path: @procedure.path, **identity, **field_params(values))
       end

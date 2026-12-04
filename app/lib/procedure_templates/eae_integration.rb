@@ -21,7 +21,10 @@ module ProcedureTemplates
     include Logic
 
     TITLE = "Intégration à l’École de l’air et de l’espace"
-    LEGAL_BASIS = "Note N°46/EAE/DGFM/CMDT – notice d’intégration des élèves issus du recrutement externe"
+    # The statute that lists the ways into the school (article 4) and the
+    # length of the schooling each one leads to (article 12). A link, so that
+    # the footer of the procedure shows it.
+    LEGAL_BASIS = "https://www.legifrance.gouv.fr/loda/id/JORFTEXT000019476691"
 
     # Months an application is kept once reviewed: the documents are then held
     # by the school's own systems, the platform only carries them.
@@ -37,12 +40,25 @@ module ProcedureTemplates
 
     EXTERNAL = "Externe"
     INTERNAL = "Interne"
-    POLITICAL_SCIENCE = "Sur titre – licence option « sciences politiques »"
+    POLITICAL_SCIENCE = "Concours sur titres – licence option « sciences politiques »"
+    # The external competitions: on examinations for each preparatory class
+    # track (1° of article 4 of décret n° 2008-943), on a licence (2°), on a
+    # master (3°).
     ENTRANCE_EXAMS = [
-      "Concours MP, PC, PSI, MPI (SCEI)",
+      "Concours sur épreuves – filière MP",
+      "Concours sur épreuves – filière MPI",
+      "Concours sur épreuves – filière PC",
+      "Concours sur épreuves – filière PSI",
       POLITICAL_SCIENCE,
-      "Sur titre – licence option « sciences »",
-      "Sur titre",
+      "Concours sur titres – licence option « sciences »",
+      "Concours sur titres – master",
+    ].freeze
+    # The internal competitions: on a licence (4°), on examinations in one of
+    # two tracks (5°).
+    INTERNAL_ENTRANCE_EXAMS = [
+      "Concours interne sur titres",
+      "Concours interne sur épreuves – filière sciences et techniques (ST)",
+      "Concours interne sur épreuves – filière sciences humaines et sociales (SHS)",
     ].freeze
     SINGLE = "Célibataire"
     MARITAL_STATUSES = [SINGLE, "Marié(e)", "Pacsé(e)", "En concubinage", "Divorcé(e)", "Veuf / veuve"].freeze
@@ -144,7 +160,7 @@ module ProcedureTemplates
         type: :drop_down_list,
         libelle: "Type de recrutement",
         spreadsheet_header: "Type de recrutement",
-        description: "Interne si vous êtes déjà militaire d’active et admis par un concours interne. Les pièces que l’administration détient déjà ne vous sont alors pas redemandées.",
+        description: "Interne si vous êtes militaire, non officier, avec au moins trois ans de service, et admis par un concours interne. Les pièces que l’administration détient déjà ne vous sont alors pas redemandées.",
         drop_down_options: [EXTERNAL, INTERNAL],
       },
       {
@@ -154,6 +170,14 @@ module ProcedureTemplates
         spreadsheet_header: "Concours",
         drop_down_options: ENTRANCE_EXAMS,
         shown_if: -> { external },
+      },
+      {
+        key: :internal_entrance_exam,
+        type: :drop_down_list,
+        libelle: "Concours interne d’admission",
+        spreadsheet_header: "Concours interne",
+        drop_down_options: INTERNAL_ENTRANCE_EXAMS,
+        shown_if: -> { internal },
       },
       { type: :text, libelle: "Grade actuel", spreadsheet_header: "Grade", shown_if: -> { internal } },
       { type: :text, libelle: "Unité et base d’affectation actuelles", spreadsheet_header: "Unité et base", shown_if: -> { internal } },
@@ -179,7 +203,13 @@ module ProcedureTemplates
         spreadsheet_header: "Corps",
         drop_down_options: ["Personnel navigant (PN)", "Mécanicien (MECA)", "Base (BASE)"],
       },
-      { type: :drop_down_list, libelle: "Durée de scolarité", spreadsheet_header: "Durée de scolarité", drop_down_options: ["1 an", "3 ans"] },
+      {
+        type: :drop_down_list,
+        libelle: "Durée de scolarité",
+        spreadsheet_header: "Durée de scolarité",
+        description: "3 ans après un concours externe sur épreuves ou sur titres avec une licence ; 1 an après le concours sur titres avec un master ; 2 ans après un concours interne, ou 1 an si la direction des ressources humaines a réduit votre scolarité. En cas de doute, reportez-vous à votre convocation.",
+        drop_down_options: ["3 ans", "2 ans", "1 an"],
+      },
       { type: :piece_justificative, libelle: "Lettre de convocation", export_name: "Convocation" },
       {
         type: :piece_justificative,
@@ -274,12 +304,12 @@ module ProcedureTemplates
         type: :explication,
         libelle: "Attestation de double nationalité",
         description: DUAL_NATIONALITY_NOTICE,
-        shown_if: -> { yes(:dual_nationality) },
+        shown_if: -> { external_with_dual_nationality },
       },
       {
         type: :checkbox,
         libelle: "J’atteste avoir été avisé(e) de ces dispositions et je suis pleinement conscient(e) que la souscription de mon contrat d’engagement me fait perdre la faculté de répudier la nationalité française",
-        shown_if: -> { yes(:dual_nationality) },
+        shown_if: -> { external_with_dual_nationality },
       },
 
       { type: :header_section, libelle: "Situation familiale" },
@@ -381,7 +411,7 @@ module ProcedureTemplates
         type: :formatted,
         libelle: "Numéro identifiant défense (NID)",
         spreadsheet_header: "NID",
-        description: "Les 10 chiffres indiqués sur votre attestation de JDC, sans espace. Si vous avez été recensé(e) à l’étranger, demandez-le à l’ambassade de France.",
+        description: "Les 10 chiffres indiqués sur votre attestation de JDC, ou sur vos documents militaires si vous servez déjà, sans espace. Si vous avez été recensé(e) à l’étranger, demandez-le à l’ambassade de France.",
         formatted_mode: "simple",
         numbers_accepted: true,
         letters_accepted: false,
@@ -663,6 +693,10 @@ module ProcedureTemplates
     def external = ds_eq(value(:recruitment), constant(EXTERNAL))
 
     def internal = ds_eq(value(:recruitment), constant(INTERNAL))
+
+    # The notice keeps this attestation for the external recruitment: someone
+    # who already serves signed their engagement long ago.
+    def external_with_dual_nationality = ds_and([external, yes(:dual_nationality)])
 
     def political_science = ds_eq(value(:entrance_exam), constant(POLITICAL_SCIENCE))
 

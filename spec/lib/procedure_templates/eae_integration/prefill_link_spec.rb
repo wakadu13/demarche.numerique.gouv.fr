@@ -11,7 +11,7 @@ RSpec.describe ProcedureTemplates::EaeIntegration::PrefillLink do
     end
   end
   let(:applicant) do
-    { last_name: "Martin", first_name: "Zoé", recruitment: "Externe", entrance_exam: "Concours MP, PC, PSI, MPI (SCEI)", corps: "Base (BASE)" }
+    { last_name: "Martin", first_name: "Zoé", recruitment: "Externe", entrance_exam: "Concours sur épreuves – filière MP", corps: "Base (BASE)" }
   end
 
   def params(url) = Rack::Utils.parse_nested_query(URI(url).query)
@@ -60,13 +60,14 @@ RSpec.describe ProcedureTemplates::EaeIntegration::PrefillLink do
 
   describe ".csv" do
     it "adds a link to each line of the list of the school" do
-      list = "nom;prenom;recrutement;concours;corps\nMartin;Zoé;Externe;Sur titre;Base (BASE)\nPetit;Léa;Interne;;Mécanicien (MECA)\n"
+      list = "nom;prenom;recrutement;concours;corps\nMartin;Zoé;Externe;Concours sur titres – master;Base (BASE)\nPetit;Léa;Interne;Concours interne sur titres;Mécanicien (MECA)\n"
 
       rows = CSV.parse(described_class.csv(procedure, list), headers: true, col_sep: ";")
 
       expect(rows.headers).to eq(["nom", "prenom", "recrutement", "concours", "corps", "lien"])
       expect(rows.map { it["nom"] }).to eq(["Martin", "Petit"])
-      expect(value(prefilled_dossier(rows[1]["lien"]), "Corps")).to eq("Mécanicien (MECA)")
+      internal = prefilled_dossier(rows[1]["lien"])
+      expect(["Corps", "Concours interne d’admission"].map { value(internal, it) }).to eq(["Mécanicien (MECA)", "Concours interne sur titres"])
     end
 
     it "reads a list saved by a spreadsheet: byte order mark, Windows-1252, empty lines" do

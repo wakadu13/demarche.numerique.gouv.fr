@@ -63,13 +63,29 @@ RSpec.describe ProcedureTemplates::EaeIntegration do
     expect(conditions).to include(
       "Concours d’admission" => "(Type de recrutement == Externe)",
       "Relevé d’identité bancaire (RIB)" => "(Type de recrutement == Externe)",
+      "Concours interne d’admission" => "(Type de recrutement == Interne)",
       "Grade actuel" => "(Type de recrutement == Interne)",
+      "Attestation de double nationalité" => "((Type de recrutement == Externe) && (Avez-vous une autre nationalité que la nationalité française ? == Oui))",
       "Passeport étranger" => "(Avez-vous une autre nationalité que la nationalité française ? == Oui)",
-      "Photo d’identité" => "(Concours d’admission == Sur titre – licence option « sciences politiques »)",
+      "Photo d’identité" => "(Concours d’admission == Concours sur titres – licence option « sciences politiques »)",
       "Permis de conduire (recto et verso)" => "(Êtes-vous titulaire du permis de conduire ? == Oui)",
       "Justificatifs de situation de famille" => "((Situation familiale != Célibataire) || (Nombre d’enfants > 0))"
     )
     expect(type_de_champ("Lettre de convocation").condition).to be_nil
+  end
+
+  it "offers the competitions and the lengths of schooling of the statute of the officers" do
+    expect(type_de_champ("Concours d’admission").drop_down_options).to eq([
+      "Concours sur épreuves – filière MP", "Concours sur épreuves – filière MPI", "Concours sur épreuves – filière PC", "Concours sur épreuves – filière PSI",
+      "Concours sur titres – licence option « sciences politiques »", "Concours sur titres – licence option « sciences »", "Concours sur titres – master",
+    ])
+    expect(type_de_champ("Concours interne d’admission").drop_down_options).to eq([
+      "Concours interne sur titres",
+      "Concours interne sur épreuves – filière sciences et techniques (ST)",
+      "Concours interne sur épreuves – filière sciences humaines et sociales (SHS)",
+    ])
+    expect(type_de_champ("Durée de scolarité").drop_down_options).to eq(["3 ans", "2 ans", "1 an"])
+    expect(procedure.cadre_juridique).to start_with("https://www.legifrance.gouv.fr/")
   end
 
   it "shows a conditional document once the applicant answers yes" do

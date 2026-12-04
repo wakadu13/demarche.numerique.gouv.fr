@@ -230,7 +230,7 @@ else
   puts "Démarche EAE #{actuelle ? "mise à jour (la version précédente et ses dossiers de test restent consultables par les instructeurs)" : "créée"} et publiée."
   puts "Date limite de dépôt : #{I18n.l(date_limite)}."
 end
-lien = modele::PrefillLink.url(procedure, recruitment: "Externe", entrance_exam: "Sur titre", corps: "Base (BASE)")
+lien = modele::PrefillLink.url(procedure, recruitment: "Externe", entrance_exam: "Concours sur titres – master", corps: "Base (BASE)")
 File.write("tmp/lien-prerempli-eae.txt", lien)
 '
 
