@@ -1,6 +1,6 @@
 # Manuel de l’administrateur – démarche « Intégration EAE »
 
-Le manuel destiné aux administrateurs de la démarche « Intégration à l’École de l’air et de l’espace » est le fichier [`../manuel-administrateur-eae.pdf`](../manuel-administrateur-eae.pdf). Il renvoie au dossier RGPD (`../dossier-rgpd-eae.pdf`) et au modèle de liste de candidats (`../modele-liste-candidats.csv`).
+Le manuel destiné aux administrateurs de la démarche « Intégration à l’École de l’air et de l’espace » est le fichier [`../manuel-administrateur-eae.pdf`](../manuel-administrateur-eae.pdf).
 
 Ce dossier en contient la source :
 
