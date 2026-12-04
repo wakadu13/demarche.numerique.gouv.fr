@@ -1,0 +1,11 @@
+﻿nom;prenom;recrutement;concours;corps
+Exemple;Externe MP;Externe;Concours sur épreuves – filière MP;Personnel navigant (PN)
+Exemple;Externe MPI;Externe;Concours sur épreuves – filière MPI;Mécanicien (MECA)
+Exemple;Externe PC;Externe;Concours sur épreuves – filière PC;Base (BASE)
+Exemple;Externe PSI;Externe;Concours sur épreuves – filière PSI;Personnel navigant (PN)
+Exemple;Licence sciences politiques;Externe;Concours sur titres – licence option « sciences politiques »;Base (BASE)
+Exemple;Licence sciences;Externe;Concours sur titres – licence option « sciences »;Mécanicien (MECA)
+Exemple;Master;Externe;Concours sur titres – master;Base (BASE)
+Exemple;Interne titres;Interne;Concours interne sur titres;Mécanicien (MECA)
+Exemple;Interne ST;Interne;Concours interne sur épreuves – filière sciences et techniques (ST);Personnel navigant (PN)
+Exemple;Interne SHS;Interne;Concours interne sur épreuves – filière sciences humaines et sociales (SHS);Base (BASE)
